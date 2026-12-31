@@ -27,7 +27,8 @@ jobs:
   windows-test:
     name: Windows Tests
     timeout-minutes: 30
-    runs-on: windows-8-core
+    # Larger runners are not available on forks
+    runs-on: ${{ github.repository == 'meta/docusaurus' && 'windows-8-core' || 'windows-latest' }}
     strategy:
       matrix:
         node: ['26.15.1', '26']

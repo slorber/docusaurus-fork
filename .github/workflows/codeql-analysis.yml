@@ -23,7 +23,7 @@ permissions: {}
 jobs:
   analyze:
     name: Analyze
-    if: github.repository == 'meta/docusaurus'
+    if: github.repository == 'meta/docusaurus' || github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       actions: read
