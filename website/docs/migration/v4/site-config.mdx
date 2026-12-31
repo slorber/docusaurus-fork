@@ -67,7 +67,7 @@ Docusaurus v4 bundles your site with [Rspack](https://rspack.rs/), and compiles 
 
 - Remove `@docusaurus/faster` from your dependencies: it is now built-in. ([#12614](https://github.com/meta/docusaurus/pull/12614))
 - Delete your `babel.config.js` file if you have one: Rspack doesn't use it. If you customized it, look for an SWC equivalent, or [keep using webpack and Babel](#keep-using-webpack) for now.
-- Check that your own plugins support Rspack, if they customize the bundler with `configureWebpack()`. All our official plugins and the most popular community plugins are already compatible. Rspack supports [most webpack loaders and plugins](https://rspack.rs/guide/compatibility/plugin), and we have an issue to [help plugin authors](https://github.com/meta/docusaurus/issues/10572).
+- Check that your own plugins support Rspack, if they customize the bundler with `configureWebpack()`. All our official plugins support it, and so do the most popular community plugins in their latest version. Rspack supports [most webpack loaders and plugins](https://rspack.rs/guide/compatibility/plugin), and we have an issue to [help plugin authors](https://github.com/meta/docusaurus/issues/10572).
 - Persist the `./node_modules/.cache` folder on your CI, to get faster rebuilds.
 
 :::
