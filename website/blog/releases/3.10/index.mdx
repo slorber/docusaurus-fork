@@ -58,7 +58,7 @@ In [#11874](https://github.com/facebook/docusaurus/pull/11874), we introduced a 
 - Check for packages that downgrade their trust level, using [pnpm `trustPolicy: no-downgrade`](https://pnpm.io/settings#trustpolicy)
 - Run similar checks on our own monorepo, to protect Docusaurus maintainers and contributors
 
-:::danger Security Limitations
+:::danger[Security Limitations]
 
 This security workflow **does not protect your site**. It is designed to detect serious vulnerabilities affecting the Docusaurus ecosystem as early as possible, so we can react quickly and notify you.
 
@@ -89,7 +89,7 @@ trustPolicyExclude:
   - 'semver@6.3.1'
 ```
 
-:::tip Use release cooldowns
+:::tip[Use release cooldowns]
 
 When a popular npm package gets compromised, the community usually notices quickly and takes it down. [Using a release cooldown](https://daniakash.com/posts/simplest-supply-chain-defense/) is an effective way to reduce risk during the exposure window.
 
@@ -129,7 +129,7 @@ const config = {
 };
 ```
 
-:::info Faster By Default in v4
+:::info[Faster By Default in v4]
 
 Docusaurus Faster will be **enabled by default in Docusaurus v4**, and is already used for all newly initialized v3 sites. It is now part of our v4 future flags (`future.v4.fasterByDefault: true`) to help our community prepare for Docusaurus v4. If you haven't already, now is a good time to turn it on!
 
@@ -154,7 +154,7 @@ In [#11797](https://github.com/facebook/docusaurus/pull/11797), we marked the `c
  };
 ```
 
-:::info Automatic namespacing in v4
+:::info[Automatic namespacing in v4]
 
 Docusaurus v4 will automatically namespace your storage keys to avoid `localStorage` key conflicts by default, and is now part of our v4 future flags (`future.v4.siteStorageNamespacing: true`). Instead of using a `theme` key, it will use `theme-<hash>`.
 
@@ -185,7 +185,7 @@ We believe that:
 
 In reality, Docusaurus has only ever supported MDX, and we should have used the `.mdx` extension from the start. Newly initialized sites now use `.mdx` by default ([#11897](https://github.com/facebook/docusaurus/pull/11897)). We encourage you to rename your existing files to `.mdx` as well, so that external tools can understand your content is MDX.
 
-:::info About CommonMark support
+:::info[About CommonMark support]
 
 Although we also have experimental support for CommonMark, it still doesn't have full feature parity with MDX ([issue](https://github.com/facebook/docusaurus/issues/9092)). Once we reach full feature parity, we'll default to `markdown.format: 'detect'` to ensure that `.md` files are parsed as CommonMark instead of MDX.
 
@@ -291,7 +291,7 @@ export default {
 };
 ```
 
-:::danger Experimental
+:::danger[Experimental]
 
 The VCS API is experimental and its design may change. If you give it a try, please share feedback on this [community discussion](https://github.com/facebook/docusaurus/discussions/11909).
 
