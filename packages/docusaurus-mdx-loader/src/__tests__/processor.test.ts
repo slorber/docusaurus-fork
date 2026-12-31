@@ -5,7 +5,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import {describe, expect, it, vi} from 'vitest';
+import {describe, expect, it} from 'vitest';
 import React, {type ReactNode} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import _ from 'lodash';
@@ -297,82 +297,49 @@ Body
   });
 
   describe('legacy admonition titles', () => {
-    const content = `:::note Custom title
+    const content = ':::note Custom title\n\nBody\n\n:::';
 
-Body
-
-:::
-
-\`\`\`md
-:::note Title in a code block
-\`\`\`
-
-> :::tip Quoted title
->
-> Body
->
-> :::
-
-:::info[Bracket title]
-
-Body
-
-:::
-
-:::note${' '}
-
-The line above has a trailing space
-
-:::
-`;
-
-    function createAdmonitionOptions(admonitions: boolean | undefined) {
-      const options = createOptions();
-      options.markdownConfig.mdx1Compat.admonitions = admonitions;
-      return options;
-    }
-
-    it('are supported by default, with a deprecation warning', async () => {
-      using warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-      const html = await renderContent(
-        content,
-        createAdmonitionOptions(undefined),
+    it('throws a self-explanatory error by default', async () => {
+      const options = createOptions({
+        markdownConfig: {mdx1Compat: {admonitions: false}},
+      });
+      const error = await processContent(content, options).catch(
+        (err: unknown) => err,
       );
-      expect(html).toContain('<header>Custom title</header>');
-      expect(html).toContain('<header>Quoted title</header>');
-      expect(warn).toHaveBeenCalledTimes(1);
-      expect(warn.mock.calls[0]![0]).toMatchInlineSnapshot(`
-        "[WARNING] Docusaurus found 2 deprecated admonition titles in file "packages/docusaurus-mdx-loader/src/__tests__/document.md"
-        - :::note (1:1)
-        - :::tip (11:3)
-        Wrap admonition titles in brackets: use \`:::note[Your title]\` instead of \`:::note Your title\`.
-        To keep using the deprecated syntax without this warning, set \`siteConfig.markdown.mdx1Compat.admonitions\` to \`true\`."
+      expect(error).toMatchObject({hideStack: true});
+      expect(error).toMatchInlineSnapshot(`
+        [Error: Admonition titles must be wrapped in brackets in file "packages/docusaurus-mdx-loader/src/__tests__/document.md"
+        - Line 1: use \`:::note[Custom title]\` instead of \`:::note Custom title\`
+        To keep using titles without brackets, set the \`siteConfig.markdown.mdx1Compat.admonitions\` option to \`true\`.]
       `);
     });
 
-    it('only warn for the client compiler', async () => {
-      using warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-      await compileToJSX({
-        fileContent: content,
-        filePath: `${__dirname}/document.md`,
-        frontMatter: {},
-        compilerName: 'server',
-        options: createAdmonitionOptions(undefined),
+    it('ignores the titles when admonitions are disabled', async () => {
+      const options = createOptions({
+        admonitions: false,
+        markdownConfig: {mdx1Compat: {admonitions: false}},
       });
-      expect(warn).not.toHaveBeenCalled();
+      const html = await renderContent(content, options);
+      expect(html).toContain(':::note Custom title');
     });
 
-    it('are supported without a warning when enabled', async () => {
-      using warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-      const html = await renderContent(content, createAdmonitionOptions(true));
+    it('supports the titles with mdx1Compat', async () => {
+      const html = await renderContent(content, createOptions());
       expect(html).toContain('<header>Custom title</header>');
-      expect(warn).not.toHaveBeenCalled();
     });
 
-    it('are reported as unused directives when disabled', async () => {
+    it('does not throw for titles that mdx1Compat does not support', async () => {
+      const html = await renderContent('- :::note Title', createOptions());
+      expect(html).toContain(':::note Title');
+    });
+
+    it('reports the removed admonitions with mdx1Compat', async () => {
       await expect(
-        processContent(content, createAdmonitionOptions(false)),
-      ).rejects.toThrow('use :::note[Your title] instead');
+        processContent(
+          ':::caution Custom title\n\nBody\n\n:::',
+          createOptions(),
+        ),
+      ).rejects.toThrow('use :::warning instead');
     });
   });
 

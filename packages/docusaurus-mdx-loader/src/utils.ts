@@ -11,6 +11,7 @@ import {
   escapePath,
   type WebpackCompilerName,
 } from '@docusaurus/utils';
+import {ContentError} from './contentError';
 import {getProcessor, type SimpleProcessorResult} from './processor';
 import {validateMDXFrontMatter} from './frontMatter';
 import preprocessor from './preprocessor';
@@ -88,7 +89,7 @@ export async function compileToJSX({
   options: Options;
   compilerName: WebpackCompilerName;
 }): Promise<SimpleProcessorResult> {
-  const {content, deprecatedAdmonitionTitleLines} = preprocessor({
+  const preprocessedFileContent = preprocessor({
     fileContent,
     filePath,
     admonitions: options.admonitions,
@@ -105,13 +106,16 @@ export async function compileToJSX({
 
   try {
     return await processor.process({
-      content,
-      deprecatedAdmonitionTitleLines,
+      content: preprocessedFileContent,
       filePath,
       frontMatter,
       compilerName,
     });
   } catch (errorUnknown) {
+    if (errorUnknown instanceof ContentError) {
+      throw errorUnknown;
+    }
+
     const error = errorUnknown as Error;
 
     // MDX can emit errors that have useful extra attributes

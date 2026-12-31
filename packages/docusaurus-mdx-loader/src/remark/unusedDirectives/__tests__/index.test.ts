@@ -13,7 +13,7 @@ import remark2rehype from 'remark-rehype';
 import stringify from 'rehype-stringify';
 import {read} from 'to-vfile';
 import plugin, {type PluginOptions} from '../index';
-import admonition, {DefaultAdmonitionOptions} from '../../admonitions';
+import admonition from '../../admonitions';
 import type {WebpackCompilerName} from '@docusaurus/utils';
 
 const getProcessor = (options?: Partial<PluginOptions>) => {
@@ -22,7 +22,6 @@ const getProcessor = (options?: Partial<PluginOptions>) => {
     .use(admonition)
     .use(plugin, {
       onUnusedMarkdownDirectives: 'warn',
-      admonitionKeywords: DefaultAdmonitionOptions.keywords,
       ...options,
     })
     .use(remark2rehype)
@@ -124,32 +123,10 @@ describe('directives remark plugin - client compiler', () => {
           To ignore this error, use the \`siteConfig.markdown.hooks.onUnusedMarkdownDirectives\` option.]
         `);
       });
-      it('if file contains admonition titles without brackets, with hints', async () => {
-        await expect(processFixture('admonitionTitles', fileData, options))
-          .rejects.toThrowErrorMatchingInlineSnapshot(`
-          [Error: Docusaurus found 6 unused Markdown directives in file "packages/docusaurus-mdx-loader/src/remark/unusedDirectives/__tests__/__fixtures__/admonitionTitles.md"
-          - :::note (3:1) - admonition titles must be wrapped in brackets, use :::note[Your title] instead
-          - :::tip (9:1) - admonition titles must be wrapped in brackets, use :::tip[Your title] instead
-          - :::info (15:3) - admonition titles must be wrapped in brackets, use :::info[Your title] instead
-          - :::warning (21:3) - admonition titles must be wrapped in brackets, use :::warning[Your title] instead
-          - :::danger (28:1) - admonition titles must be wrapped in brackets, use :::danger[Your title] instead
-          - :::caution (30:1) - admonition titles must be wrapped in brackets, use :::warning[Your title] instead
-          Your content might render in an unexpected way. Visit https://github.com/meta/docusaurus/pull/9394 to find out why and how to fix it.
-          To ignore this error, use the \`siteConfig.markdown.hooks.onUnusedMarkdownDirectives\` option.]
-        `);
-      });
-      it('unless admonitions are disabled', async () => {
-        await expect(
-          processFixture('admonitionTitles', fileData, {
-            ...options,
-            admonitionKeywords: [],
-          }),
-        ).resolves.toBeDefined();
-      });
     });
 
     describe('function form', () => {
-      const options: Partial<PluginOptions> = {
+      const options: PluginOptions = {
         onUnusedMarkdownDirectives: (params) => {
           console.log('onUnusedMarkdownDirectives called with', params);
           // We can alter the AST Node

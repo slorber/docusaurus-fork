@@ -22,7 +22,7 @@ const processFixture = async (
 ) => {
   const filePath = path.join(__dirname, '__fixtures__', `${name}.md`);
   const file = await read(filePath);
-  const {content: fileContentPreprocessed} = preprocessor({
+  const fileContentPreprocessed = preprocessor({
     fileContent: file.toString(),
     filePath,
     admonitions: DefaultAdmonitionOptions,

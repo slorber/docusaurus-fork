@@ -92,8 +92,7 @@ const DEFAULT_MARKDOWN_CONFIG: MarkdownConfig = {
   parseFrontMatter: DEFAULT_PARSE_FRONT_MATTER,
   mdx1Compat: {
     comments: false,
-    // TODO Docusaurus v5: change this to false
-    admonitions: undefined, // Supported, with a deprecation warning
+    admonitions: false,
     headingIds: false,
   },
   anchors: {
@@ -517,7 +516,9 @@ export const ConfigSchema = Joi.object<
       comments: Joi.boolean().default(
         DEFAULT_CONFIG.markdown.mdx1Compat.comments,
       ),
-      admonitions: Joi.boolean(),
+      admonitions: Joi.boolean().default(
+        DEFAULT_CONFIG.markdown.mdx1Compat.admonitions,
+      ),
       headingIds: Joi.boolean().default(
         DEFAULT_CONFIG.markdown.mdx1Compat.headingIds,
       ),

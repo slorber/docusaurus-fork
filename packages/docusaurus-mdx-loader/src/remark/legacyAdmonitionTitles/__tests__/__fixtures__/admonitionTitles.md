@@ -37,6 +37,8 @@ Content
 
 :::unknown Title
 
+:::note [Title after a space]{.class}
+
 \:::note Escaped title
 
 `:::note Inline code`

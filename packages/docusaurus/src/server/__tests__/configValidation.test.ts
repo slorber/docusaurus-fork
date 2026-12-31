@@ -569,10 +569,10 @@ describe('markdown', () => {
     expect(normalizeMarkdown({})).toEqual(DEFAULT_CONFIG.markdown);
   });
 
-  it('disables mdx1Compat options by default, except admonitions', () => {
+  it('disables all mdx1Compat options by default', () => {
     expect(normalizeMarkdown({}).mdx1Compat).toEqual({
       comments: false,
-      admonitions: undefined,
+      admonitions: false,
       headingIds: false,
     });
   });

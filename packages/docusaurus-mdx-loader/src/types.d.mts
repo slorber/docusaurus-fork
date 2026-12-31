@@ -17,7 +17,6 @@ declare module 'vfile' {
     frontMatter: {[key: string]: unknown};
     compilerName: WebpackCompilerName;
     contentTitle?: string;
-    deprecatedAdmonitionTitleLines?: number[];
   }
 }
 
