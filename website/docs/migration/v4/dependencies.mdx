@@ -172,7 +172,7 @@ Older versions are rejected at startup. ([#13048](https://github.com/meta/docusa
   Docusaurus anymore
 </summary>
 
-If your code imports one of these packages, add it to the dependencies of your site. Otherwise, remove them from your `package.json` if they are there: Docusaurus doesn't use them.
+If your code imports one of these packages, or if your config references it by name (like a PostCSS plugin), add it to the dependencies of your site. Otherwise, remove them from your `package.json` if they are there: Docusaurus doesn't use them.
 
 - `core-js` ([#12592](https://github.com/meta/docusaurus/pull/12592))
 - `file-loader` and `url-loader` ([#12651](https://github.com/meta/docusaurus/pull/12651))
