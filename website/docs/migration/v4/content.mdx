@@ -86,7 +86,13 @@ npx docusaurus write-heading-ids --migrate
 
 This command also adds explicit ids to the headings that don't have one.
 
-If you migrate your content before upgrading, add `--syntax mdx-comment`: Docusaurus v3 uses the `{#my-id}` syntax by default. If your site has CommonMark files (`markdown.format: 'detect'`), run the command after upgrading instead: on v3, this option would also convert them, and break their heading ids.
+If you migrate your content before upgrading, add `--syntax mdx-comment`: Docusaurus v3 uses the `{#my-id}` syntax by default.
+
+If some of your files are CommonMark, through the `markdown.format` option or the `mdx.format` front matter, they must keep the `{#my-id}` syntax. The command of Docusaurus v4 ignores the front matter, and the one of Docusaurus v3 ignores both. In these cases, pass the files to convert and their syntax, for example:
+
+```bash npm2yarn
+npx docusaurus write-heading-ids . "docs/**/*.mdx" --syntax mdx-comment --migrate
+```
 
 :::
 
@@ -150,7 +156,7 @@ Remove `.default`:
 
 Keep it for SVG files: [`@docusaurus/plugin-svgr`](../../api/plugins/plugin-svgr.mdx), included in the classic preset, still imports them as React components. If your site doesn't use this plugin, remove `.default` for SVG files too.
 
-Search your MDX, JS and TS files for the affected code with this regular expression:
+Search your MDX, JS and TS files for the affected code with this regular expression. If your site doesn't use `@docusaurus/plugin-svgr`, add `svg` to the extensions:
 
 ```
 require\(['"][^'"]+\.(png|jpe?g|gif|webp|avif|ico|woff2?|ttf|otf|eot|mp4|avi|mov|mkv|mpe?g|vob|wmv|m4v|webm|ogv|wav|mp3|m4a|aac|oga|flac|pdf|docx?|xlsx?|zip|rar)['"]\)\.default
