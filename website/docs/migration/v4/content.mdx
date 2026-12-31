@@ -88,7 +88,15 @@ This command also adds explicit ids to the headings that don't have one.
 
 If you migrate your content before upgrading, add `--syntax mdx-comment`: Docusaurus v3 uses the `{#my-id}` syntax by default.
 
-If some of your files are CommonMark, the syntax depends on the format of each file, not on its extension. The command of Docusaurus v4 reads the `markdown.format` option but ignores the `mdx.format` front matter, and the one of Docusaurus v3 ignores both. In these cases, pass the files of each format with their syntax:
+<details>
+
+<summary>
+  I use the `markdown.format` option, or the `mdx.format` front matter
+</summary>
+
+By default, Docusaurus compiles all your files as MDX, including `.md` files. If you changed this, your CommonMark files must keep the `{#my-id}` syntax.
+
+The command of Docusaurus v4 reads the `markdown.format` option but ignores the `mdx.format` front matter, and the one of Docusaurus v3 ignores both. In these cases, pass the files of each format with their syntax:
 
 ```bash npm2yarn
 # Files compiled as MDX, for example with the "mdx.format: mdx" front matter
@@ -97,6 +105,8 @@ npx docusaurus write-heading-ids . docs/compiled-as-mdx.md --syntax mdx-comment 
 # Files compiled as CommonMark, for example with the "mdx.format: md" front matter
 npx docusaurus write-heading-ids . docs/compiled-as-md.mdx --syntax classic --migrate
 ```
+
+</details>
 
 :::
 
@@ -158,13 +168,21 @@ Remove `.default`:
 +<a href={require('./report.pdf')}>Download</a>
 ```
 
-Keep it for SVG files: [`@docusaurus/plugin-svgr`](../../api/plugins/plugin-svgr.mdx), included in the classic preset, still imports them as React components. If your site doesn't use this plugin, remove `.default` for SVG files too.
+Don't change `require('./image.svg').default`: SVG files are React components, and still need `.default`.
 
-Search your MDX, JS and TS files for the affected code with this regular expression. If your site doesn't use `@docusaurus/plugin-svgr`, add `svg` to the extensions:
+Search your MDX, JS and TS files for the affected code with this regular expression, which ignores SVG files:
 
 ```
 require\(['"][^'"]+\.(png|jpe?g|gif|webp|avif|ico|woff2?|ttf|otf|eot|mp4|avi|mov|mkv|mpe?g|vob|wmv|m4v|webm|ogv|wav|mp3|m4a|aac|oga|flac|pdf|docx?|xlsx?|zip|rar)['"]\)\.default
 ```
+
+<details>
+
+<summary>I don't use the classic preset</summary>
+
+SVG files are only React components with [`@docusaurus/plugin-svgr`](../../api/plugins/plugin-svgr.mdx), which the classic preset includes. If your site doesn't use this plugin, `require('./image.svg')` returns a URL, like for the other images: remove `.default` there too.
+
+</details>
 
 You can also use `import`, which works the same way in Docusaurus v3 and v4:
 
