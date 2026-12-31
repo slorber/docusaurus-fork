@@ -14,8 +14,11 @@ import {
 } from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
+import {
+  toMessageRelativeFilePath,
+  type WriteHeadingIDOptions,
+} from '@docusaurus/utils';
 import {writeHeadingIds} from '../writeHeadingIds';
-import type {WriteHeadingIDOptions} from '@docusaurus/utils';
 import type {MarkdownConfig} from '@docusaurus/types';
 
 const Content = `# Title
@@ -51,6 +54,7 @@ async function testWriteHeadingIds({
   await writeHeadingIds(siteDir.path, [mdFile, mdxFile], options);
 
   return {
+    mdFile,
     md: await readFile(mdFile, 'utf8'),
     mdx: await readFile(mdxFile, 'utf8'),
   };
@@ -89,6 +93,12 @@ describe('writeHeadingIds', () => {
     });
     expect(result.md).toContain('## Heading {#heading}');
     expect(result.mdx).toContain('## Heading {#heading}');
+  });
+
+  it('logs the modified files relative to the current folder', async () => {
+    const {mdFile} = await testWriteHeadingIds({});
+    const message = vi.mocked(console.log).mock.calls.flat().join('\n');
+    expect(message).toContain(`- ${toMessageRelativeFilePath(mdFile)}\n`);
   });
 
   it('throws for invalid syntax option', async () => {

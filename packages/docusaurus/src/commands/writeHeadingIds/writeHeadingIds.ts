@@ -8,6 +8,7 @@
 import path from 'node:path';
 import logger from '@docusaurus/logger';
 import {
+  toMessageRelativeFilePath,
   writeMarkdownHeadingId,
   type WriteHeadingIDOptions,
   type HeadingIdSyntax,
@@ -63,7 +64,10 @@ async function transformMarkdownFile(
 }
 
 async function globMarkdownFiles(patterns: string[]): Promise<string[]> {
-  const files = await safeGlob(patterns);
+  const files = await safeGlob(patterns, {
+    // On Windows, no relative path leads to a site on another drive than the cwd
+    absolute: true,
+  });
   return files.filter((file) => file.endsWith('.md') || file.endsWith('.mdx'));
 }
 
@@ -123,7 +127,7 @@ export async function writeHeadingIds(
   const pathsModified = result.filter(Boolean) as string[];
 
   if (pathsModified.length) {
-    logger.success`Heading ids added to Markdown files (number=${`${pathsModified.length}/${markdownFiles.length}`} files): ${pathsModified}`;
+    logger.success`Heading ids added to Markdown files (number=${`${pathsModified.length}/${markdownFiles.length}`} files): ${pathsModified.map(toMessageRelativeFilePath)}`;
   } else {
     logger.warn`number=${
       markdownFiles.length
