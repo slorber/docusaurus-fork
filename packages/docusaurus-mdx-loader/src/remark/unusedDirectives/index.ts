@@ -10,14 +10,13 @@ import {visit} from 'unist-util-visit';
 import logger from '@docusaurus/logger';
 import {toMessageRelativeFilePath, posixPath} from '@docusaurus/utils';
 import {formatNodePositionExtraMessage, transformNode} from '../utils';
+import {findLegacyAdmonitionTitles} from './legacyAdmonitionTitles';
+import {removedAdmonitionReplacements} from './removedAdmonitions';
 import type {Root} from 'mdast';
 import type {Parent} from 'unist';
 import type {Transformer, Processor, Plugin} from 'unified';
 import type {Directives, TextDirective} from 'mdast-util-directive';
-import type {
-  MarkdownConfig,
-  OnUnusedMarkdownDirectivesFunction,
-} from '@docusaurus/types';
+import type {MarkdownConfig} from '@docusaurus/types';
 
 type DirectiveType = Directives['type'];
 
@@ -44,46 +43,36 @@ function formatDirectiveName(directive: Directives) {
   return `${prefix}${directive.name}`;
 }
 
-// Helpful hints for directives that used to be supported by Docusaurus
-const removedContainerDirectiveHints: {[name: string]: string} = {
-  // TODO Docusaurus v5: remove this migration hint
-  caution:
-    'the :::caution admonition has been removed in Docusaurus v4, use :::warning instead',
-  secondary:
-    'the :::secondary admonition has been removed in Docusaurus v4, use :::note instead',
-  success:
-    'the :::success admonition has been removed in Docusaurus v4, use :::tip instead',
-  important:
-    'the :::important admonition has been removed in Docusaurus v4, use :::info instead',
-};
+type UnusedDirective = {directive: Directives; hint?: string};
 
-function formatDirectiveHint(directive: Directives): string {
-  const hint =
+function getRemovedAdmonitionHint(directive: Directives): string | undefined {
+  const replacement =
     directive.type === 'containerDirective'
-      ? removedContainerDirectiveHints[directive.name]
+      ? removedAdmonitionReplacements[directive.name]
       : undefined;
-  return hint ? ` - ${hint}` : '';
+  return replacement
+    ? `the :::${directive.name} admonition has been removed in Docusaurus v4, use :::${replacement} instead`
+    : undefined;
 }
 
-function formatUnusedDirectiveMessage(directive: Directives) {
+function formatUnusedDirectiveMessage({directive, hint}: UnusedDirective) {
   const name = formatDirectiveName(directive);
-  return `- ${name}${formatNodePositionExtraMessage(
-    directive,
-  )}${formatDirectiveHint(directive)}`;
+  const position = formatNodePositionExtraMessage(directive);
+  return `- ${name}${position}${hint ? ` - ${hint}` : ''}`;
 }
 
 function formatUnusedDirectivesMessage({
-  directives,
+  unusedDirectives,
   filePath,
 }: {
-  directives: Directives[];
+  unusedDirectives: UnusedDirective[];
   filePath: string;
 }): string {
   const supportUrl = 'https://github.com/meta/docusaurus/pull/9394';
   const customPath = posixPath(path.relative(process.cwd(), filePath));
-  const warningTitle = logger.interpolate`Docusaurus found ${directives.length} unused Markdown directives in file path=${customPath}`;
+  const warningTitle = logger.interpolate`Docusaurus found ${unusedDirectives.length} unused Markdown directives in file path=${customPath}`;
   const customSupportUrl = logger.interpolate`url=${supportUrl}`;
-  const warningMessages = directives
+  const warningMessages = unusedDirectives
     .map(formatUnusedDirectiveMessage)
     .join('\n');
 
@@ -94,31 +83,38 @@ Your content might render in an unexpected way. Visit ${customSupportUrl} to fin
 
 export type PluginOptions = {
   onUnusedMarkdownDirectives: MarkdownConfig['hooks']['onUnusedMarkdownDirectives'];
+  admonitionKeywords: string[];
 };
 
-function asFunction(
+type ReportUnusedDirectives = (params: {
+  sourceFilePath: string;
+  unusedDirectives: UnusedDirective[];
+}) => void;
+
+function createReporter(
   onUnusedMarkdownDirectives: PluginOptions['onUnusedMarkdownDirectives'],
-): OnUnusedMarkdownDirectivesFunction {
+): ReportUnusedDirectives {
   if (typeof onUnusedMarkdownDirectives === 'string') {
     const extraHelp =
       onUnusedMarkdownDirectives === 'throw'
         ? logger.interpolate`\nTo ignore this error, use the code=${'siteConfig.markdown.hooks.onUnusedMarkdownDirectives'} option.`
         : '';
-    return ({sourceFilePath, directives}) => {
+    return ({sourceFilePath, unusedDirectives}) => {
       const relativePath = toMessageRelativeFilePath(sourceFilePath);
       logger.report(onUnusedMarkdownDirectives)`${formatUnusedDirectivesMessage(
         {
-          directives,
+          unusedDirectives,
           filePath: relativePath,
         },
       )}${extraHelp}`;
     };
   } else {
-    return (params) =>
+    return ({sourceFilePath, unusedDirectives}) => {
       onUnusedMarkdownDirectives({
-        ...params,
-        sourceFilePath: toMessageRelativeFilePath(params.sourceFilePath),
+        sourceFilePath: toMessageRelativeFilePath(sourceFilePath),
+        directives: unusedDirectives.map(({directive}) => directive),
       });
+    };
   }
 }
 
@@ -158,12 +154,12 @@ const plugin: Plugin<PluginOptions[], Root> = function plugin(
   this: Processor,
   options,
 ): Transformer<Root> {
-  const onUnusedMarkdownDirectives = asFunction(
+  const reportUnusedDirectives = createReporter(
     options.onUnusedMarkdownDirectives,
   );
 
   return (tree, file) => {
-    const unusedDirectives: Directives[] = [];
+    const unusedDirectives: UnusedDirective[] = [];
 
     // @ts-expect-error: TODO fix type
     visit<Parent, Directives>(tree, directiveTypes, (directive: Directives) => {
@@ -173,7 +169,10 @@ const plugin: Plugin<PluginOptions[], Root> = function plugin(
         if (isSimpleTextDirective(directive)) {
           transformSimpleTextDirectiveToString(directive);
         } else {
-          unusedDirectives.push(directive);
+          unusedDirectives.push({
+            directive,
+            hint: getRemovedAdmonitionHint(directive),
+          });
         }
       }
     });
@@ -182,11 +181,20 @@ const plugin: Plugin<PluginOptions[], Root> = function plugin(
     // This avoids emitting duplicate errors/warnings in prod mode
     // Note: the client compiler is used in both dev/prod modes
     // Also: the client compiler is what gets used when using crossCompilerCache
-    if (file.data.compilerName === 'client' && unusedDirectives.length > 0) {
-      onUnusedMarkdownDirectives({
-        sourceFilePath: file.path!,
-        directives: unusedDirectives,
-      });
+    if (file.data.compilerName !== 'client') {
+      return;
+    }
+
+    unusedDirectives.push(
+      ...findLegacyAdmonitionTitles({
+        tree,
+        source: file.toString(),
+        admonitionKeywords: options.admonitionKeywords,
+      }),
+    );
+
+    if (unusedDirectives.length > 0) {
+      reportUnusedDirectives({sourceFilePath: file.path!, unusedDirectives});
     }
   };
 };

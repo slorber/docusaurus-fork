@@ -88,7 +88,7 @@ export async function compileToJSX({
   options: Options;
   compilerName: WebpackCompilerName;
 }): Promise<SimpleProcessorResult> {
-  const preprocessedFileContent = preprocessor({
+  const {content, deprecatedAdmonitionTitleLines} = preprocessor({
     fileContent,
     filePath,
     admonitions: options.admonitions,
@@ -105,7 +105,8 @@ export async function compileToJSX({
 
   try {
     return await processor.process({
-      content: preprocessedFileContent,
+      content,
+      deprecatedAdmonitionTitleLines,
       filePath,
       frontMatter,
       compilerName,

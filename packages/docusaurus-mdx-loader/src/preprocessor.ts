@@ -13,6 +13,12 @@ import {
 import {normalizeAdmonitionOptions} from './remark/admonitions';
 import type {Options} from './options';
 
+type PreprocessedContent = {
+  content: string;
+  // Undefined when legacy titles are explicitly enabled or disabled
+  deprecatedAdmonitionTitleLines?: number[];
+};
+
 /**
  * Preprocess the string before passing it to MDX
  * This is not particularly recommended but makes it easier to upgrade to MDX 2
@@ -27,7 +33,7 @@ export default function preprocessContent({
   filePath: string;
   markdownConfig: Options['markdownConfig'];
   admonitions: Options['admonitions'] | undefined;
-}): string {
+}): PreprocessedContent {
   let fileContent = initialFileContent;
   if (markdownConfig.preprocessor) {
     fileContent = markdownConfig.preprocessor({
@@ -39,9 +45,37 @@ export default function preprocessContent({
   if (markdownConfig.mdx1Compat.headingIds) {
     fileContent = escapeMarkdownHeadingIds(fileContent);
   }
-  if (markdownConfig.mdx1Compat.admonitions && admonitions) {
-    const {keywords} = normalizeAdmonitionOptions(admonitions);
-    fileContent = admonitionTitleToDirectiveLabel(fileContent, keywords);
+  if (markdownConfig.mdx1Compat.admonitions === false || !admonitions) {
+    return {content: fileContent};
   }
-  return fileContent;
+
+  const {keywords} = normalizeAdmonitionOptions(admonitions);
+  const content = admonitionTitleToDirectiveLabel(fileContent, keywords);
+
+  // TODO Docusaurus v5: disable legacy admonition titles by default
+  const isDeprecated = markdownConfig.mdx1Compat.admonitions === undefined;
+  return {
+    content,
+    deprecatedAdmonitionTitleLines: isDeprecated
+      ? getTitledLines({before: fileContent, after: content})
+      : undefined,
+  };
+}
+
+function getTitledLines({
+  before,
+  after,
+}: {
+  before: string;
+  after: string;
+}): number[] {
+  if (before === after) {
+    return [];
+  }
+  const linesBefore = before.split('\n');
+  return after.split('\n').flatMap((line, index) => {
+    // A trailing space after ":::note" is rewritten to an empty label
+    const hasTitle = !line.trimEnd().endsWith('[]');
+    return line !== linesBefore[index] && hasTitle ? [index + 1] : [];
+  });
 }

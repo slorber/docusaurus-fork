@@ -5,7 +5,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import {describe, expect, it} from 'vitest';
+import {describe, expect, it, vi} from 'vitest';
 import React, {type ReactNode} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import _ from 'lodash';
@@ -296,13 +296,84 @@ Body
     expect(result.content).toMatchSnapshot();
   });
 
-  it('preserves legacy admonition titles', async () => {
-    const options = createOptions();
-    const result = await processContent(
-      ':::note Custom title\nBody\n:::',
-      options,
-    );
-    expect(result.content).toMatchSnapshot();
+  describe('legacy admonition titles', () => {
+    const content = `:::note Custom title
+
+Body
+
+:::
+
+\`\`\`md
+:::note Title in a code block
+\`\`\`
+
+> :::tip Quoted title
+>
+> Body
+>
+> :::
+
+:::info[Bracket title]
+
+Body
+
+:::
+
+:::note${' '}
+
+The line above has a trailing space
+
+:::
+`;
+
+    function createAdmonitionOptions(admonitions: boolean | undefined) {
+      const options = createOptions();
+      options.markdownConfig.mdx1Compat.admonitions = admonitions;
+      return options;
+    }
+
+    it('are supported by default, with a deprecation warning', async () => {
+      using warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const html = await renderContent(
+        content,
+        createAdmonitionOptions(undefined),
+      );
+      expect(html).toContain('<header>Custom title</header>');
+      expect(html).toContain('<header>Quoted title</header>');
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn.mock.calls[0]![0]).toMatchInlineSnapshot(`
+        "[WARNING] Docusaurus found 2 deprecated admonition titles in file "packages/docusaurus-mdx-loader/src/__tests__/document.md"
+        - :::note (1:1)
+        - :::tip (11:3)
+        Wrap admonition titles in brackets: use \`:::note[Your title]\` instead of \`:::note Your title\`.
+        To keep using the deprecated syntax without this warning, set \`siteConfig.markdown.mdx1Compat.admonitions\` to \`true\`."
+      `);
+    });
+
+    it('only warn for the client compiler', async () => {
+      using warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      await compileToJSX({
+        fileContent: content,
+        filePath: `${__dirname}/document.md`,
+        frontMatter: {},
+        compilerName: 'server',
+        options: createAdmonitionOptions(undefined),
+      });
+      expect(warn).not.toHaveBeenCalled();
+    });
+
+    it('are supported without a warning when enabled', async () => {
+      using warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const html = await renderContent(content, createAdmonitionOptions(true));
+      expect(html).toContain('<header>Custom title</header>');
+      expect(warn).not.toHaveBeenCalled();
+    });
+
+    it('are reported as unused directives when disabled', async () => {
+      await expect(
+        processContent(content, createAdmonitionOptions(false)),
+      ).rejects.toThrow('use :::note[Your title] instead');
+    });
   });
 
   it('preserves raw HTML in CommonMark', async () => {

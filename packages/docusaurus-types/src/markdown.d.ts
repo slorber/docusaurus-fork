@@ -20,7 +20,12 @@ export type MarkdownPreprocessor = (args: {
 
 export type MDX1CompatOptions = {
   comments: boolean;
-  admonitions: boolean;
+  /**
+   * Supports the legacy `:::note Title` syntax.
+   * When `undefined`, it is supported with a deprecation warning.
+   */
+  // TODO Docusaurus v5: make it a required boolean, false by default
+  admonitions?: boolean;
   headingIds: boolean;
 };
 

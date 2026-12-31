@@ -24,10 +24,13 @@ import resolveMarkdownLinks from './remark/resolveMarkdownLinks';
 import details from './remark/details';
 import head from './remark/head';
 import mermaid from './remark/mermaid';
-import transformAdmonitions from './remark/admonitions';
+import transformAdmonitions, {
+  normalizeAdmonitionOptions,
+} from './remark/admonitions';
 import admonitionTitle from './rehype/admonitionTitle';
 import unusedDirectives from './remark/unusedDirectives';
 import codeCompatPlugin from './remark/mdx1Compat/codeCompatPlugin';
+import deprecatedAdmonitionTitles from './remark/mdx1Compat/deprecatedAdmonitionTitles';
 import {getFormat} from './format';
 import type {WebpackCompilerName} from '@docusaurus/utils';
 import type {MDXFrontMatter} from './frontMatter';
@@ -49,11 +52,13 @@ export type SimpleProcessorResult = {
 export type SimpleProcessor = {
   process: ({
     content,
+    deprecatedAdmonitionTitleLines,
     filePath,
     frontMatter,
     compilerName,
   }: {
     content: string;
+    deprecatedAdmonitionTitleLines?: number[];
     filePath: string;
     frontMatter: {[key: string]: unknown};
     compilerName: WebpackCompilerName;
@@ -134,6 +139,7 @@ function createProcessorUncached({
     frontmatter,
     directive,
     [contentTitle, {removeContentTitle: options.removeContentTitle}],
+    deprecatedAdmonitionTitles,
     ...getAdmonitionsPlugins(options.admonitions ?? false),
     ...getDefaultRemarkPlugins({options}),
     details,
@@ -176,6 +182,9 @@ function createProcessorUncached({
       {
         onUnusedMarkdownDirectives:
           options.markdownConfig.hooks.onUnusedMarkdownDirectives,
+        admonitionKeywords: options.admonitions
+          ? normalizeAdmonitionOptions(options.admonitions).keywords
+          : [],
       } satisfies UnusedDirectivesOptions,
     ],
   ].filter((plugin): plugin is MDXPlugin => Boolean(plugin));
@@ -229,13 +238,20 @@ function createProcessorUncached({
   });
 
   return {
-    process: async ({content, filePath, frontMatter, compilerName}) => {
+    process: async ({
+      content,
+      deprecatedAdmonitionTitleLines,
+      filePath,
+      frontMatter,
+      compilerName,
+    }) => {
       const vfile = new VFile({
         value: content,
         path: filePath,
         data: {
           frontMatter,
           compilerName,
+          deprecatedAdmonitionTitleLines,
         },
       });
       return mdxProcessor.process(vfile).then((result) => ({

@@ -168,40 +168,6 @@ export default function MDXContent(props = {}) {
 "
 `;
 
-exports[`MDX processor > preserves legacy admonition titles 1`] = `
-"import {jsx as _jsx} from "react/jsx-runtime";
-import {useMDXComponents as _provideComponents} from "@mdx-js/react";
-export const toc = [];
-function _createMdxContent(props) {
-  const _components = {
-    admonition: "admonition",
-    p: "p",
-    ..._provideComponents(),
-    ...props.components
-  };
-  return _jsx(_components.admonition, {
-    title: "Custom title",
-    type: "note",
-    children: _jsx(_components.p, {
-      children: "Body"
-    })
-  });
-}
-export default function MDXContent(props = {}) {
-  const {wrapper: MDXLayout} = {
-    ..._provideComponents(),
-    ...props.components
-  };
-  return MDXLayout ? _jsx(MDXLayout, {
-    ...props,
-    children: _jsx(_createMdxContent, {
-      ...props
-    })
-  }) : _createMdxContent(props);
-}
-"
-`;
-
 exports[`MDX processor > preserves legacy comments 1`] = `
 "import {Fragment as _Fragment, jsx as _jsx} from "react/jsx-runtime";
 import {useMDXComponents as _provideComponents} from "@mdx-js/react";
