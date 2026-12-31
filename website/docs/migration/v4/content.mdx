@@ -79,10 +79,12 @@ Explicit heading ids must be wrapped in an MDX comment.
 Our CLI can migrate your content:
 
 ```bash npm2yarn
-npx docusaurus write-heading-ids --syntax mdx-comment --migrate
+npx docusaurus write-heading-ids --migrate
 ```
 
 This command also adds explicit ids to the headings that don't have one.
+
+If you migrate your content before upgrading, add `--syntax mdx-comment`: Docusaurus v3 uses the `{#my-id}` syntax by default.
 
 :::
 
@@ -122,7 +124,7 @@ If you have too much content to migrate, you can declare them as [custom admonit
 
 ## `require()` of images and files {/* #require-assets */}
 
-In JSX, `require('./image.png')` now returns the URL of the file, and `require('./image.png').default` is `undefined`. This affects all the images, except SVGs, as well as fonts, videos, audio files and documents. ([#12651](https://github.com/meta/docusaurus/pull/12651))
+In JSX, `require('./image.png')` now returns the URL of the file, and `require('./image.png').default` is `undefined`. This affects images, fonts, videos, audio files and documents. ([#12651](https://github.com/meta/docusaurus/pull/12651))
 
 Markdown images and links (`![](./image.png)`) are not affected.
 
@@ -144,12 +146,12 @@ Remove `.default`:
 +<a href={require('./report.pdf')}>Download</a>
 ```
 
-Keep it for SVG files: they are still imported as React components.
+Keep it for SVG files: [`@docusaurus/plugin-svgr`](../../api/plugins/plugin-svgr.mdx), included in the classic preset, still imports them as React components. If your site doesn't use this plugin, remove `.default` for SVG files too.
 
 Search your MDX, JS and TS files for the affected code with this regular expression:
 
 ```
-require\(['"][^'"]+\.(png|jpe?g|gif|webp|avif|ico|woff2?|ttf|otf|eot|mp4|webm|ogv|mov|mp3|wav|m4a|flac|pdf|docx?|xlsx?|zip|rar)['"]\)\.default
+require\(['"][^'"]+\.(png|jpe?g|gif|webp|avif|ico|woff2?|ttf|otf|eot|mp4|avi|mov|mkv|mpe?g|vob|wmv|m4v|webm|ogv|wav|mp3|m4a|aac|oga|flac|pdf|docx?|xlsx?|zip|rar)['"]\)\.default
 ```
 
 You can also use `import`, which works the same way in Docusaurus v3 and v4:

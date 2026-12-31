@@ -28,7 +28,7 @@ Update the imports of your swizzled components.
 | Before, from `@docusaurus/theme-common` | After |
 | --- | --- |
 | `useCurrentSidebarCategory`, `filterDocCardListItems`, `useDocsPreferredVersion` | Import from `@docusaurus/plugin-content-docs/client` ([#12104](https://github.com/meta/docusaurus/pull/12104)) |
-| `useContextualSearchFilters` | `useDocsContextualSearchTags` from `@docusaurus/plugin-content-docs/client` ([#12104](https://github.com/meta/docusaurus/pull/12104)) |
+| `useContextualSearchFilters` | [Removed](#contextual-search-filters), use `useDocsContextualSearchTags` from `@docusaurus/plugin-content-docs/client` ([#12104](https://github.com/meta/docusaurus/pull/12104)) |
 | `useSearchQueryString`, `useSearchLinkCreator` | Import from `@docusaurus/theme-search-algolia/client` ([#12108](https://github.com/meta/docusaurus/pull/12108)) |
 | `useColorMode().isDarkTheme` | `useColorMode().colorMode === 'dark'` ([#12085](https://github.com/meta/docusaurus/pull/12085)) |
 | `useColorMode().setLightTheme()`, `setDarkTheme()` | `useColorMode().setColorMode('light')`, `setColorMode('dark')` ([#12085](https://github.com/meta/docusaurus/pull/12085)) |
@@ -38,6 +38,29 @@ Update the imports of your swizzled components.
 | `UnlistedMetadata` | Removed, use `<Head>` with a `robots` meta tag ([#12086](https://github.com/meta/docusaurus/pull/12086)) |
 
 ## Less common changes {/* #less-common-changes */}
+
+<details id="contextual-search-filters">
+
+<summary>
+  `useContextualSearchFilters()` is replaced by a lower-level hook
+</summary>
+
+`useDocsContextualSearchTags()` only returns the tags of the docs versions, as an array. To get the same `{locale, tags}` value as before: ([#12104](https://github.com/meta/docusaurus/pull/12104))
+
+```js
+import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
+import {useDocsContextualSearchTags} from '@docusaurus/plugin-content-docs/client';
+
+function useContextualSearchFilters() {
+  const {i18n} = useDocusaurusContext();
+  const docsTags = useDocsContextualSearchTags();
+  return {locale: i18n.currentLocale, tags: ['default', ...docsTags]};
+}
+```
+
+For Algolia, `useAlgoliaContextualFacetFilters()` from `@docusaurus/theme-search-algolia/client` directly returns the facet filters.
+
+</details>
 
 <details>
 

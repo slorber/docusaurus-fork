@@ -97,8 +97,10 @@ export default {
         jsc: {
           parser: {syntax: 'typescript', tsx: true},
           transform: {react: {runtime: 'automatic'}},
+          experimental: {keepImportAttributes: true},
         },
         env: {
+          // Use the same browsers as your Browserslist config
           targets: isServer ? 'node 26' : 'baseline widely available',
         },
       },
