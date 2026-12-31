@@ -3,13 +3,15 @@ sidebar_label: Dependencies
 description: Upgrade Docusaurus, Node.js, React and TypeScript.
 ---
 
+import Feedback from './_feedback.mdx';
+
 # Upgrading dependencies
 
 Docusaurus v4 requires the following dependencies:
 
 - Node.js v26.15.1+
 - React v19.3.1+
-- TypeScript v6.0+, for TypeScript users
+- TypeScript v6.0+, for TypeScript users (v7 recommended)
 
 A typical `package.json` dependency upgrade example:
 
@@ -83,11 +85,11 @@ If your site has custom React components, read the [React 19 upgrade guide](http
 
 _Only for TypeScript users._
 
-Docusaurus v4 requires TypeScript v6.0+, and supports TypeScript v7. ([#11915](https://github.com/meta/docusaurus/pull/11915), [#12487](https://github.com/meta/docusaurus/pull/12487))
+Docusaurus v4 requires TypeScript v6.0+. We recommend upgrading directly to TypeScript v7, which Docusaurus v3 doesn't support. ([#11915](https://github.com/meta/docusaurus/pull/11915), [#12487](https://github.com/meta/docusaurus/pull/12487))
 
 :::tip[How to upgrade]
 
-Upgrade the dependencies, and add the Node.js types: TypeScript 6 doesn't load them automatically, and your config files need them.
+Upgrade the dependencies, and add the Node.js types: TypeScript v6.0+ doesn't load them automatically, and your config files need them.
 
 ```diff title="package.json"
  {
@@ -171,3 +173,5 @@ Older versions are rejected at startup. ([#13048](https://github.com/meta/docusa
 If your code imports one of them, add it to the dependencies of your site. Otherwise, remove them from your `package.json` if they are there: Docusaurus doesn't use them. ([#12592](https://github.com/meta/docusaurus/pull/12592), [#12651](https://github.com/meta/docusaurus/pull/12651))
 
 </details>
+
+<Feedback />

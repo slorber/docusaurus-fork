@@ -3,17 +3,21 @@ sidebar_label: Site config
 description: Future flags, Rspack, and the options that changed.
 ---
 
+import Feedback from './_feedback.mdx';
+
 # Upgrading your site config
 
 This page lists the changes of `docusaurus.config.js`, of the default behaviors it controls, and of the CLI.
 
-## Remove the `future` flags {/* #future-flags */}
+## Remove the `future.v4` flags {/* #future-flags */}
 
 _Affects all the sites initialized with Docusaurus v3.8+, and those that opted in for these flags._
 
-The `future.v4` and `future.faster` flags are removed: everything they enabled is now the default behavior. Using them fails the config validation. ([#12632](https://github.com/meta/docusaurus/pull/12632), [#12626](https://github.com/meta/docusaurus/pull/12626))
+The behaviors of the `future.v4` and `future.faster` flags are now built-in, and enabled by default. Remove these flags from your config: using them fails the config validation. ([#12632](https://github.com/meta/docusaurus/pull/12632), [#12626](https://github.com/meta/docusaurus/pull/12626))
 
-Other `future` options are now stable, and move to the top level of the config. ([#12615](https://github.com/meta/docusaurus/pull/12615))
+`future.experimental_storage` and `future.experimental_vcs` are now stable, and move to the top level of the config. ([#12615](https://github.com/meta/docusaurus/pull/12615))
+
+The `future` option itself still exists: `future.experimental_router` doesn't change, and we will use it again later for the Docusaurus v5 future flags.
 
 :::tip[How to upgrade]
 
@@ -390,3 +394,5 @@ It now writes `{/* #id */}` in MDX files, and `{#id}` in CommonMark files. Pass 
 `DOCUSAURUS_SSG_WORKER_THREAD_COUNT=1` now means one worker thread, instead of no worker thread. ([#12501](https://github.com/meta/docusaurus/pull/12501))
 
 </details>
+
+<Feedback />

@@ -4,6 +4,9 @@ sidebar_label: To Docusaurus v4
 description: Upgrade your site from Docusaurus v3 to Docusaurus v4.
 ---
 
+import DocCardList from '@theme/DocCardList';
+import Feedback from './_feedback.mdx';
+
 # Upgrading to Docusaurus v4
 
 This guide will help you upgrade your site from Docusaurus v3 to Docusaurus v4.
@@ -20,13 +23,17 @@ Docusaurus v4 is a new **major version**, including **breaking changes** requiri
 
 Docusaurus v4 is not stable yet, and this guide can still change. Use the latest `alpha` or `beta` version [published on npm](https://www.npmjs.com/package/@docusaurus/core?activeTab=versions) in place of `4.0.0`, with the exact same version for all the `@docusaurus/*` packages.
 
-If something is missing or unclear in this guide, please [tell us](https://github.com/meta/docusaurus/issues/new/choose).
-
 :::
+
+<Feedback />
 
 ## Overview {/* #overview */}
 
-The breaking changes are grouped by scope, with one page per scope. Here are the most important ones.
+The breaking changes are grouped by scope, with one page per scope:
+
+<DocCardList />
+
+Here are the most important ones.
 
 :::warning[Silent changes]
 
@@ -38,16 +45,17 @@ Docusaurus reports most breaking changes with an error that tells you what to do
 
 [**Dependencies**](./dependencies.mdx)
 
-- [Node.js 26](./dependencies.mdx#nodejs), [React 19](./dependencies.mdx#react) and [TypeScript 6](./dependencies.mdx#typescript) are the new minimum versions
+- [Node.js 26](./dependencies.mdx#nodejs) and [React 19](./dependencies.mdx#react) are required
+- [TypeScript 7](./dependencies.mdx#typescript) is recommended, and TypeScript 6 is the minimum version
 - `@docusaurus/faster` is now built-in, and must be removed from your dependencies
 
 [**Site config**](./site-config.mdx)
 
-- [The `future` flags are removed](./site-config.mdx#future-flags): what they enabled is now the default
+- [The `future.v4` flags](./site-config.mdx#future-flags) are now built-in behaviors, enabled by default: remove them from your config
 - [Rspack](./site-config.mdx#rspack) replaces webpack and Babel, which are deprecated
 - [Broken anchors](./site-config.mdx#broken-anchors) fail the build
 - ⚠️ [Dark mode](./site-config.mdx#color-mode) follows the system settings of your visitors
-- ⚠️ [Visitor preferences](./site-config.mdx#site-storage) saved in the browser are reset once
+- ⚠️ [Site storage is namespaced](./site-config.mdx#site-storage): the preferences your visitors saved in their browser, such as the color mode, are reset once
 - ⚠️ [CircleCI](./site-config.mdx#circleci) pipelines can deploy your site from pull requests
 
 [**Markdown content**](./content.mdx)
@@ -88,8 +96,8 @@ Each page ends with a list of collapsed changes that affect few sites. Their tit
 You can handle a good part of the work **incrementally, under Docusaurus v3**, before upgrading:
 
 1. Upgrade to the [latest v3.10 release](/blog/releases/3.10).
-2. Turn on [`future: {v4: true}`](/blog/releases/3.10#v4-future-flags) in your site config, and fix what breaks. This enables many of the breaking changes of this guide: Rspack, strict MDX, CSS cascade layers and storage namespacing. If you already use it, a good part of the work is done.
-3. Upgrade to [React 19](./dependencies.mdx#react), and to [TypeScript 6](./dependencies.mdx#typescript) if you use it.
+2. Turn on [`future: {v4: true}`](/blog/releases/3.10#v4-future-flags) in your site config, and fix what breaks. This enables many of the breaking changes of this guide: [Rspack](./site-config.mdx#rspack), [strict MDX](./content.mdx#strict-mdx), [CSS cascade layers](./styling.mdx#css-cascade-layers) and [namespaced site storage](./site-config.mdx#site-storage). If you already use it, a good part of the work is done.
+3. Upgrade to [React 19](./dependencies.mdx#react). If you use TypeScript, you can upgrade to TypeScript 6 now, and to [TypeScript 7](./dependencies.mdx#typescript) together with Docusaurus v4: Docusaurus v3 doesn't support it.
 4. Fix the anchors reported in the build logs: [broken anchors](./site-config.mdx#broken-anchors) will fail your build.
 5. Update your content to the syntax that works in both versions: [strict MDX](./content.mdx#strict-mdx), [admonition types](./content.mdx#admonition-types), [asset imports](./content.mdx#require-assets).
 
@@ -100,12 +108,13 @@ For complex sites, we also recommend to set up [**visual regression tests**](/bl
 In case of any upgrade problem, the first things to try are:
 
 - make sure all your docs compile in the [MDX playground](https://mdxjs.com/playground/)
-- delete `node_modules` and `package-lock.json`, and then run `npm install` again
+- delete `node_modules`, and install your dependencies again
+- as a last resort, delete your lockfile too. This upgrades all your transitive dependencies at once: to avoid compromised versions published recently, set up a [release cooldown](/blog/releases/3.10#secure-your-site) first
 - run `docusaurus clear` to clear the caches
 - remove third-party plugins that might not support Docusaurus v4
 - delete all your swizzled components
 
-{/* TODO v4 release: link to the v4 upgrade support discussion and Discord channel, once created */}
+{/* TODO v4 feedback discussion: link to it here, and to a Discord channel if we create one */}
 
 Once you have tried that, you can ask for support in our [GitHub Discussions](https://github.com/meta/docusaurus/discussions).
 

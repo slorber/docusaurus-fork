@@ -3,6 +3,8 @@ sidebar_label: Styling
 description: CSS cascade layers, and removed CSS class names.
 ---
 
+import Feedback from './_feedback.mdx';
+
 # Upgrading your styles
 
 This page is for sites with custom CSS.
@@ -125,3 +127,5 @@ The class names and CSS variables are the same. This only affects sites that imp
 For CSS modules handled by a plugin with `getStyleLoaders()`, `styles['my-class']` may have to be written `styles.myClass`, unless the plugin sets the css-loader `exportLocalsConvention` option. The `.module.css` files are not affected. ([#12424](https://github.com/meta/docusaurus/pull/12424))
 
 </details>
+
+<Feedback />
