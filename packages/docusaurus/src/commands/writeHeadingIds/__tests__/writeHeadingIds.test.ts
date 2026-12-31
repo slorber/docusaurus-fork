@@ -5,7 +5,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import {beforeEach, describe, expect, it, vi} from 'vitest';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {
   mkdtempDisposable,
   readFile,
@@ -14,8 +14,11 @@ import {
 } from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
+import {
+  toMessageRelativeFilePath,
+  type WriteHeadingIDOptions,
+} from '@docusaurus/utils';
 import {writeHeadingIds} from '../writeHeadingIds';
-import type {WriteHeadingIDOptions} from '@docusaurus/utils';
 import type {MarkdownConfig} from '@docusaurus/types';
 
 const Content = `# Title
@@ -51,6 +54,7 @@ async function testWriteHeadingIds({
   await writeHeadingIds(siteDir.path, [mdFile, mdxFile], options);
 
   return {
+    mdFile,
     md: await readFile(mdFile, 'utf8'),
     mdx: await readFile(mdxFile, 'utf8'),
   };
@@ -60,6 +64,10 @@ describe('writeHeadingIds', () => {
   beforeEach(() => {
     vi.spyOn(console, 'log').mockImplementation(() => {});
     vi.spyOn(console, 'warn').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   describe('infers the syntax from the Markdown format', () => {
@@ -89,6 +97,20 @@ describe('writeHeadingIds', () => {
     });
     expect(result.md).toContain('## Heading {#heading}');
     expect(result.mdx).toContain('## Heading {#heading}');
+  });
+
+  // Simulates a site on another Windows drive, that no relative path can reach
+  it('supports files that relative paths cannot reach', async () => {
+    vi.spyOn(process, 'cwd').mockReturnValue(await realpath(tmpdir()));
+    const result = await testWriteHeadingIds({});
+    expect(result.md).toContain('## Heading {/* #heading */}');
+    expect(result.mdx).toContain('## Heading {/* #heading */}');
+  });
+
+  it('logs the modified files relative to the current folder', async () => {
+    const {mdFile} = await testWriteHeadingIds({});
+    const message = vi.mocked(console.log).mock.calls.flat().join('\n');
+    expect(message).toContain(`- ${toMessageRelativeFilePath(mdFile)}\n`);
   });
 
   it('throws for invalid syntax option', async () => {
