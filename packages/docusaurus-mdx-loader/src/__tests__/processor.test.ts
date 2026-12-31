@@ -296,51 +296,13 @@ Body
     expect(result.content).toMatchSnapshot();
   });
 
-  describe('legacy admonition titles', () => {
-    const content = ':::note Custom title\n\nBody\n\n:::';
-
-    it('throws a self-explanatory error by default', async () => {
-      const options = createOptions({
-        markdownConfig: {mdx1Compat: {admonitions: false}},
-      });
-      const error = await processContent(content, options).catch(
-        (err: unknown) => err,
-      );
-      expect(error).toMatchObject({hideStack: true});
-      expect(error).toMatchInlineSnapshot(`
-        [Error: Admonition titles must be wrapped in brackets in file "packages/docusaurus-mdx-loader/src/__tests__/document.md"
-        - Line 1: use \`:::note[Custom title]\` instead of \`:::note Custom title\`
-        To keep using titles without brackets, set the \`siteConfig.markdown.mdx1Compat.admonitions\` option to \`true\`.]
-      `);
-    });
-
-    it('ignores the titles when admonitions are disabled', async () => {
-      const options = createOptions({
-        admonitions: false,
-        markdownConfig: {mdx1Compat: {admonitions: false}},
-      });
-      const html = await renderContent(content, options);
-      expect(html).toContain(':::note Custom title');
-    });
-
-    it('supports the titles with mdx1Compat', async () => {
-      const html = await renderContent(content, createOptions());
-      expect(html).toContain('<header>Custom title</header>');
-    });
-
-    it('does not throw for titles that mdx1Compat does not support', async () => {
-      const html = await renderContent('- :::note Title', createOptions());
-      expect(html).toContain(':::note Title');
-    });
-
-    it('reports the removed admonitions with mdx1Compat', async () => {
-      await expect(
-        processContent(
-          ':::caution Custom title\n\nBody\n\n:::',
-          createOptions(),
-        ),
-      ).rejects.toThrow('use :::warning instead');
-    });
+  it('preserves legacy admonition titles', async () => {
+    const options = createOptions();
+    const result = await processContent(
+      ':::note Custom title\nBody\n:::',
+      options,
+    );
+    expect(result.content).toMatchSnapshot();
   });
 
   it('preserves raw HTML in CommonMark', async () => {

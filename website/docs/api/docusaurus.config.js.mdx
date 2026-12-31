@@ -733,7 +733,6 @@ export default {
 | `preprocessor` | `MarkdownPreprocessor` | `undefined` | Gives you the ability to alter the Markdown content string before parsing. Use it as a last-resort escape hatch or workaround: it is almost always better to implement a Remark/Rehype plugin. |
 | `parseFrontMatter` | `ParseFrontMatter` | `undefined` | Gives you the ability to provide your own front matter parser, or to enhance the default parser. Read our [front matter guide](../guides/markdown-features/markdown-features-intro.mdx#front-matter) for details. |
 | `mdx1Compat` | `MDX1CompatOptions` | `{comments: false, admonitions: false, headingIds: false}` | Compatibility options to make it easier to upgrade from MDX v1. Opt-in to enable legacy syntax that is not valid MDX v2+ anymore. |
-| `mdx1Compat.admonitions` | `boolean` | `false` | When `true`, supports [admonition titles](../guides/markdown-features/markdown-features-admonitions.mdx#specifying-title) without brackets (`:::note Your title`). When `false`, they fail the build, with an error telling how to fix them. |
 | `anchors` | `MarkdownAnchorsConfig` | `{maintainCase: false}` | Options to control the behavior of anchors generated from Markdown headings |
 | `remarkRehypeOptions` | `object` | `undefined` | Makes it possible to pass custom [`remark-rehype` options](https://github.com/remarkjs/remark-rehype#options). |
 | `hooks` | `MarkdownHooks` | `object` | Make it possible to customize the MDX loader behavior with callbacks or built-in options. |

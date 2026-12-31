@@ -11,7 +11,6 @@ import {
   admonitionTitleToDirectiveLabel,
 } from '@docusaurus/utils';
 import {normalizeAdmonitionOptions} from './remark/admonitions';
-import {removedAdmonitionReplacements} from './remark/admonitions/removedAdmonitions';
 import type {Options} from './options';
 
 /**
@@ -42,11 +41,7 @@ export default function preprocessContent({
   }
   if (markdownConfig.mdx1Compat.admonitions && admonitions) {
     const {keywords} = normalizeAdmonitionOptions(admonitions);
-    fileContent = admonitionTitleToDirectiveLabel(fileContent, [
-      ...keywords,
-      // Parsing them as directives reports them as unused
-      ...Object.keys(removedAdmonitionReplacements),
-    ]);
+    fileContent = admonitionTitleToDirectiveLabel(fileContent, keywords);
   }
   return fileContent;
 }

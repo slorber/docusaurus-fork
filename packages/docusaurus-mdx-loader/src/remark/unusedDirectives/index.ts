@@ -9,7 +9,6 @@ import process from 'node:process';
 import {visit} from 'unist-util-visit';
 import logger from '@docusaurus/logger';
 import {toMessageRelativeFilePath, posixPath} from '@docusaurus/utils';
-import {removedAdmonitionReplacements} from '../admonitions/removedAdmonitions';
 import {formatNodePositionExtraMessage, transformNode} from '../utils';
 import type {Root} from 'mdast';
 import type {Parent} from 'unist';
@@ -45,14 +44,25 @@ function formatDirectiveName(directive: Directives) {
   return `${prefix}${directive.name}`;
 }
 
+// Helpful hints for directives that used to be supported by Docusaurus
+const removedContainerDirectiveHints: {[name: string]: string} = {
+  // TODO Docusaurus v5: remove this migration hint
+  caution:
+    'the :::caution admonition has been removed in Docusaurus v4, use :::warning instead',
+  secondary:
+    'the :::secondary admonition has been removed in Docusaurus v4, use :::note instead',
+  success:
+    'the :::success admonition has been removed in Docusaurus v4, use :::tip instead',
+  important:
+    'the :::important admonition has been removed in Docusaurus v4, use :::info instead',
+};
+
 function formatDirectiveHint(directive: Directives): string {
-  const replacement =
+  const hint =
     directive.type === 'containerDirective'
-      ? removedAdmonitionReplacements[directive.name]
+      ? removedContainerDirectiveHints[directive.name]
       : undefined;
-  return replacement
-    ? ` - the :::${directive.name} admonition has been removed in Docusaurus v4, use :::${replacement} instead`
-    : '';
+  return hint ? ` - ${hint}` : '';
 }
 
 function formatUnusedDirectiveMessage(directive: Directives) {

@@ -11,7 +11,6 @@ import {
   escapePath,
   type WebpackCompilerName,
 } from '@docusaurus/utils';
-import {ContentError} from './contentError';
 import {getProcessor, type SimpleProcessorResult} from './processor';
 import {validateMDXFrontMatter} from './frontMatter';
 import preprocessor from './preprocessor';
@@ -112,10 +111,6 @@ export async function compileToJSX({
       compilerName,
     });
   } catch (errorUnknown) {
-    if (errorUnknown instanceof ContentError) {
-      throw errorUnknown;
-    }
-
     const error = errorUnknown as Error;
 
     // MDX can emit errors that have useful extra attributes

@@ -24,10 +24,7 @@ import resolveMarkdownLinks from './remark/resolveMarkdownLinks';
 import details from './remark/details';
 import head from './remark/head';
 import mermaid from './remark/mermaid';
-import transformAdmonitions, {
-  normalizeAdmonitionOptions,
-} from './remark/admonitions';
-import legacyAdmonitionTitles from './remark/legacyAdmonitionTitles';
+import transformAdmonitions from './remark/admonitions';
 import admonitionTitle from './rehype/admonitionTitle';
 import unusedDirectives from './remark/unusedDirectives';
 import codeCompatPlugin from './remark/mdx1Compat/codeCompatPlugin';
@@ -36,7 +33,6 @@ import type {WebpackCompilerName} from '@docusaurus/utils';
 import type {MDXFrontMatter} from './frontMatter';
 import type {Options} from './options';
 import type {AdmonitionOptions} from './remark/admonitions';
-import type {PluginOptions as LegacyAdmonitionTitlesOptions} from './remark/legacyAdmonitionTitles';
 import type {PluginOptions as ResolveMarkdownLinksOptions} from './remark/resolveMarkdownLinks';
 import type {PluginOptions as TransformLinksOptions} from './remark/transformLinks';
 import type {PluginOptions as TransformImageOptions} from './remark/transformImage';
@@ -79,19 +75,6 @@ export type MDXOptions = {
   beforeDefaultRemarkPlugins: MDXPlugin[];
   beforeDefaultRehypePlugins: MDXPlugin[];
 };
-
-function getLegacyAdmonitionTitlesPlugins(options: Options): MDXPlugin[] {
-  if (!options.admonitions || options.markdownConfig.mdx1Compat.admonitions) {
-    return [];
-  }
-  const {keywords} = normalizeAdmonitionOptions(options.admonitions);
-  return [
-    [
-      legacyAdmonitionTitles,
-      {admonitionKeywords: keywords} satisfies LegacyAdmonitionTitlesOptions,
-    ],
-  ];
-}
 
 function getAdmonitionsPlugins(
   admonitionsOption: MDXOptions['admonitions'],
@@ -151,7 +134,6 @@ function createProcessorUncached({
     frontmatter,
     directive,
     [contentTitle, {removeContentTitle: options.removeContentTitle}],
-    ...getLegacyAdmonitionTitlesPlugins(options),
     ...getAdmonitionsPlugins(options.admonitions ?? false),
     ...getDefaultRemarkPlugins({options}),
     details,
