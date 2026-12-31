@@ -163,7 +163,9 @@ Use the preset of the `@docusaurus/babel` package. ([#12707](https://github.com/
 
 <summary>I customize the webpack loaders and plugins of Docusaurus</summary>
 
-`babel-loader`, `css-loader` and `postcss-loader` are upgraded to new major versions ([#11924](https://github.com/meta/docusaurus/pull/11924), [#12424](https://github.com/meta/docusaurus/pull/12424)). `copy-webpack-plugin` is replaced by the built-in `CopyPlugin` of webpack ([#12457](https://github.com/meta/docusaurus/pull/12457)). We don't expect it to affect your site, unless you rely on their options.
+Docusaurus still uses `css-loader` and `postcss-loader`, and `babel-loader` with `webpack: true`. They are upgraded to new major versions: check their changelogs if you change their options. ([#11924](https://github.com/meta/docusaurus/pull/11924), [#12424](https://github.com/meta/docusaurus/pull/12424))
+
+Many other loaders and plugins are [not installed anymore](./dependencies.mdx#less-common-changes).
 
 </details>
 

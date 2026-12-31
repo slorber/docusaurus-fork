@@ -168,11 +168,23 @@ Older versions are rejected at startup. ([#13048](https://github.com/meta/docusa
 <details>
 
 <summary>
-  `core-js`, `file-loader` and `url-loader` are not installed by Docusaurus
-  anymore
+  `core-js`, `file-loader`, `url-loader` and other packages are not installed by
+  Docusaurus anymore
 </summary>
 
-If your code imports one of them, add it to the dependencies of your site. Otherwise, remove them from your `package.json` if they are there: Docusaurus doesn't use them. ([#12592](https://github.com/meta/docusaurus/pull/12592), [#12651](https://github.com/meta/docusaurus/pull/12651))
+If your code imports one of these packages, add it to the dependencies of your site. Otherwise, remove them from your `package.json` if they are there: Docusaurus doesn't use them.
+
+- `core-js` ([#12592](https://github.com/meta/docusaurus/pull/12592))
+- `file-loader` and `url-loader` ([#12651](https://github.com/meta/docusaurus/pull/12651))
+- `null-loader` ([#12500](https://github.com/meta/docusaurus/pull/12500))
+- `html-webpack-plugin` ([#12502](https://github.com/meta/docusaurus/pull/12502))
+- `copy-webpack-plugin` ([#12457](https://github.com/meta/docusaurus/pull/12457))
+- `webpack-bundle-analyzer` ([#12541](https://github.com/meta/docusaurus/pull/12541))
+- `terser-webpack-plugin` and `css-minimizer-webpack-plugin` ([#12635](https://github.com/meta/docusaurus/pull/12635))
+- `html-minifier-terser` ([#12611](https://github.com/meta/docusaurus/pull/12611))
+- `clean-css` ([#12533](https://github.com/meta/docusaurus/pull/12533))
+- `cssnano` ([#12604](https://github.com/meta/docusaurus/pull/12604))
+- `postcss-preset-env` ([#13206](https://github.com/meta/docusaurus/pull/13206))
 
 </details>
 
