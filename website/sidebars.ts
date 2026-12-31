@@ -156,6 +156,7 @@ const sidebars: SidebarsConfig = {
             id: 'migration/v4/index',
           },
           items: [
+            'migration/v4/before-upgrading',
             'migration/v4/dependencies',
             'migration/v4/site-config',
             'migration/v4/content',
