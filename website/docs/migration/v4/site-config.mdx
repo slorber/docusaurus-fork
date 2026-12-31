@@ -1,0 +1,390 @@
+---
+sidebar_label: Site config
+description: Future flags, Rspack, and the options that changed.
+---
+
+# Upgrading your site config
+
+This page lists the changes of `docusaurus.config.js`, of the default behaviors it controls, and of the CLI.
+
+## Remove the `future` flags {/* #future-flags */}
+
+_Affects all the sites initialized with Docusaurus v3.8+, and those that opted in for these flags._
+
+The `future.v4` and `future.faster` flags are removed: everything they enabled is now the default behavior. Using them fails the config validation. ([#12632](https://github.com/meta/docusaurus/pull/12632), [#12626](https://github.com/meta/docusaurus/pull/12626))
+
+Other `future` options are now stable, and move to the top level of the config. ([#12615](https://github.com/meta/docusaurus/pull/12615))
+
+:::tip[How to upgrade]
+
+```diff title="docusaurus.config.js"
+ export default {
+-  future: {
+-    v4: true,
+-    faster: true,
+-    experimental_storage: {type: 'localStorage'},
+-    experimental_vcs: 'default-v2',
+-  },
++  storage: {type: 'localStorage'},
++  vcs: 'default',
+ };
+```
+
+If some flags were turned off, here is how to keep the former behavior:
+
+| Removed flag | Now the default | To opt out |
+| --- | --- | --- |
+| `v4.fasterByDefault` | [Rspack](#rspack) | `webpack: true` |
+| `v4.mdx1CompatDisabledByDefault` | [Strict MDX](./content.mdx#strict-mdx) | `markdown.mdx1Compat` |
+| `v4.siteStorageNamespacing` | [Namespaced site storage](#site-storage) | `storage.namespace: false` |
+| `v4.useCssCascadeLayers` | [CSS cascade layers](./styling.mdx#css-cascade-layers) | `cssCascadeLayers: false` |
+| `v4.removeLegacyPostBuildHeadAttribute` | [`postBuild({head})` removed](./plugins.mdx#less-common-changes) | — |
+| `faster.rspackBundler` | [Rspack](#rspack) | `webpack: true` |
+| `faster.gitEagerVcs` | [Git history read at once](#less-common-changes) | `vcs: 'default-v3'` |
+| `faster.swcJsLoader` | SWC loader with Rspack ([#12606](https://github.com/meta/docusaurus/pull/12606)) | — |
+| `faster.swcJsMinimizer` | SWC minimizer for JS ([#12610](https://github.com/meta/docusaurus/pull/12610)) | — |
+| `faster.swcHtmlMinimizer` | SWC minimizer for HTML ([#12609](https://github.com/meta/docusaurus/pull/12609)) | — |
+| `faster.lightningCssMinimizer` | Lightning CSS minimizer ([#12604](https://github.com/meta/docusaurus/pull/12604)) | — |
+| `faster.mdxCrossCompilerCache` | MDX compiled only once ([#12605](https://github.com/meta/docusaurus/pull/12605)) | — |
+| `faster.rspackPersistentCache` | Persistent cache with Rspack ([#12624](https://github.com/meta/docusaurus/pull/12624)) | — |
+| `faster.ssgWorkerThreads` | Static pages rendered in worker threads ([#12501](https://github.com/meta/docusaurus/pull/12501)) | — |
+
+:::
+
+## Rspack by default {/* #rspack */}
+
+_Affects sites that don't use Docusaurus Faster yet._
+
+Docusaurus v4 bundles your site with [Rspack](https://rspack.rs/), and compiles your code with [SWC](https://swc.rs/). This is what we called [Docusaurus Faster](/blog/releases/3.10#docusaurus-faster) in v3. Support for webpack and Babel is **deprecated**, and will be removed in Docusaurus v5. ([#12625](https://github.com/meta/docusaurus/pull/12625), [#12626](https://github.com/meta/docusaurus/pull/12626))
+
+:::tip[How to upgrade]
+
+- Remove `@docusaurus/faster` from your dependencies: it is now built-in. ([#12614](https://github.com/meta/docusaurus/pull/12614))
+- Delete your `babel.config.js` file if you have one: Rspack doesn't use it. If you customized it, look for an SWC equivalent, or keep using webpack and Babel for now.
+- Check that the plugins customizing the bundler with `configureWebpack()` support Rspack. It is mostly [compatible with webpack loaders and plugins](https://rspack.rs/guide/compatibility/plugin).
+- Persist the `./node_modules/.cache` folder on your CI, to get faster rebuilds.
+
+:::
+
+### Keep using webpack and Babel {/* #keep-using-webpack */}
+
+If your site can't use Rspack yet, you can temporarily opt out with the [`webpack` option](../../api/docusaurus.config.js.mdx#webpack):
+
+```js title="docusaurus.config.js"
+export default {
+  webpack: true,
+};
+```
+
+You also need to install dependencies that Docusaurus doesn't include anymore. ([#12567](https://github.com/meta/docusaurus/pull/12567), [#13199](https://github.com/meta/docusaurus/pull/13199))
+
+```bash npm2yarn
+npm install webpack-dev-server @swc/core
+```
+
+<details>
+
+<summary>I use webpack with the `swcJsLoader` flag</summary>
+
+webpack now always compiles your code with Babel. To keep using SWC, install `swc-loader`, and declare it with the `jsLoader` option. ([#12606](https://github.com/meta/docusaurus/pull/12606))
+
+```js title="docusaurus.config.js"
+export default {
+  webpack: {
+    jsLoader: ({isServer}) => ({
+      loader: 'swc-loader',
+      options: {
+        jsc: {
+          parser: {syntax: 'typescript', tsx: true},
+          transform: {react: {runtime: 'automatic'}},
+        },
+        env: {
+          targets: isServer ? 'node 26' : 'baseline widely available',
+        },
+      },
+    }),
+  },
+};
+```
+
+</details>
+
+<details>
+
+<summary>I have a custom `webpack.jsLoader`</summary>
+
+Using this option opts out of Rspack: install the dependencies above.
+
+A `jsLoader` function now receives an object. The former signature doesn't fail, but always builds your site for the server. ([#12721](https://github.com/meta/docusaurus/pull/12721))
+
+```diff title="docusaurus.config.js"
+ export default {
+   webpack: {
+-    jsLoader: (isServer) => ({
++    jsLoader: ({isServer}) => ({
+       loader: 'my-js-loader',
+       options: {target: isServer ? 'node' : 'web'},
+     }),
+   },
+ };
+```
+
+</details>
+
+<details>
+
+<summary>
+  I have a custom `babel.config.js`: "Cannot find module
+  '@docusaurus/core/lib/babel/preset'"
+</summary>
+
+Use the preset of the `@docusaurus/babel` package. ([#12707](https://github.com/meta/docusaurus/pull/12707))
+
+```diff title="babel.config.js"
+ module.exports = {
+-  presets: [require.resolve('@docusaurus/core/lib/babel/preset')],
++  presets: ['@docusaurus/babel/preset'],
+ };
+```
+
+</details>
+
+<details>
+
+<summary>I customize the webpack loaders and plugins of Docusaurus</summary>
+
+`babel-loader`, `postcss-loader`, `copy-webpack-plugin` and other webpack dependencies are upgraded to new major versions. We don't expect it to affect your site, unless you rely on their options. ([#11924](https://github.com/meta/docusaurus/pull/11924))
+
+</details>
+
+## Broken anchors fail the build {/* #broken-anchors */}
+
+The [`onBrokenAnchors`](../../api/docusaurus.config.js.mdx#onBrokenAnchors) option now defaults to `'throw'` instead of `'warn'`, like `onBrokenLinks`. ([#12674](https://github.com/meta/docusaurus/pull/12674))
+
+:::tip[How to upgrade]
+
+Fix the broken anchors reported by the build. If you can't fix them yet:
+
+```js title="docusaurus.config.js"
+export default {
+  onBrokenAnchors: 'warn',
+};
+```
+
+:::
+
+## `onBrokenMarkdownLinks` moved {/* #on-broken-markdown-links */}
+
+This option, deprecated since Docusaurus v3.9, moved to `markdown.hooks`. ([#12621](https://github.com/meta/docusaurus/pull/12621))
+
+:::tip[How to upgrade]
+
+```diff title="docusaurus.config.js"
+ export default {
+-  onBrokenMarkdownLinks: 'warn',
++  markdown: {
++    hooks: {
++      onBrokenMarkdownLinks: 'warn',
++    },
++  },
+ };
+```
+
+:::
+
+## Color mode follows the system settings {/* #color-mode */}
+
+_Affects sites that don't set `respectPrefersColorScheme`._
+
+On the first visit, the classic theme now uses the light or dark mode of the visitor's system, instead of `defaultMode`. The [`themeConfig.colorMode.respectPrefersColorScheme`](../../api/themes/theme-configuration.mdx#color-mode---dark-mode) option now defaults to `true`. ([#12775](https://github.com/meta/docusaurus/pull/12775))
+
+:::tip[How to upgrade]
+
+If your site only supports one color mode (`disableSwitch: true`), or if you want to keep your `defaultMode` for all the new visitors, turn the option off:
+
+```js title="docusaurus.config.js"
+export default {
+  themeConfig: {
+    colorMode: {
+      respectPrefersColorScheme: false,
+    },
+  },
+};
+```
+
+:::
+
+## Site storage is namespaced {/* #site-storage */}
+
+The `localStorage` keys that Docusaurus uses in the browser now have a suffix computed from your site `url` and `baseUrl`: `theme` becomes `theme-<hash>`. This avoids conflicts between sites hosted on the same domain. ([#12619](https://github.com/meta/docusaurus/pull/12619))
+
+Your visitors will **lose their preferences once**: color mode, dismissed announcement bar, docs version, selected tabs.
+
+:::tip[How to upgrade]
+
+Most sites have nothing to do. If your own code reads these keys, or if you want to keep the former ones, turn off the [`storage.namespace`](../../api/docusaurus.config.js.mdx#storage) option:
+
+```js title="docusaurus.config.js"
+export default {
+  storage: {
+    namespace: false,
+  },
+};
+```
+
+:::
+
+## Less common changes {/* #less-common-changes */}
+
+<details>
+
+<summary>
+  `sitemap` plugin: the `changefreq` and `priority` options are removed
+</summary>
+
+Search engines ignore them. Remove them from your config, even if they are set to `null`. You can still [emit them with `createSitemapItems`](../../api/plugins/plugin-sitemap.mdx#changefreq-priority). ([#12673](https://github.com/meta/docusaurus/pull/12673))
+
+</details>
+
+<details>
+
+<summary>`sitemap` plugin: the `lastmod` option defaults to `'date'`</summary>
+
+The sitemap now contains the last update date of your pages, read from the Git history. On your CI, fetch the full Git history to get correct dates (`fetch-depth: 0` on GitHub Actions). Use `lastmod: null` to turn it off, for example if your site is not in a Git repository. ([#12620](https://github.com/meta/docusaurus/pull/12620))
+
+</details>
+
+<details>
+
+<summary>`gtag` plugin: the `anonymizeIP` option is removed</summary>
+
+Remove it from your config: Google Analytics 4 ignores it, and [doesn't log or store IP addresses](https://support.google.com/analytics/answer/2763052). ([#12708](https://github.com/meta/docusaurus/pull/12708))
+
+</details>
+
+<details>
+
+<summary>
+  `experimental_vcs` presets are renamed, and the Git history is read at once
+</summary>
+
+`future.experimental_vcs` becomes [`vcs`](../../api/docusaurus.config.js.mdx#vcs). The `default-v2` preset becomes `default`, and `default-v1` becomes `default-v3`. ([#12615](https://github.com/meta/docusaurus/pull/12615))
+
+To read the last update dates and authors, Docusaurus now reads the whole Git history once, instead of running one Git command per file. Use `vcs: 'default-v3'` to restore the former behavior. ([#12613](https://github.com/meta/docusaurus/pull/12613))
+
+</details>
+
+<details>
+
+<summary>
+  `ssrTemplate` is renamed to `ssgTemplate`, with new template variables
+</summary>
+
+Rename the option ([#12695](https://github.com/meta/docusaurus/pull/12695)), and update the variables of your template ([#12722](https://github.com/meta/docusaurus/pull/12722)):
+
+| Before | After |
+| --- | --- |
+| `it.htmlAttributes` | `it.html.attributes` |
+| `it.metaAttributes` | `it.head.pageTags`, a string instead of an array |
+| `it.headTags` | `it.head.pluginTags` |
+| `it.bodyAttributes` | `it.body.attributes` |
+| `it.preBodyTags` | `it.body.preTags` |
+| `it.appHtml` | `it.body.appHtml` |
+| `it.postBodyTags` | `it.body.postTags` |
+| `it.stylesheets` | `it.assets.stylesheets`, the URLs include the `baseUrl` |
+| `it.scripts` | `it.assets.scripts`, the URLs include the `baseUrl` |
+| `it.noIndex` | Removed, already part of `it.head.pageTags` |
+
+Templates now use Eta v4, with a [syntax](https://eta.js.org/docs/4.x.x/syntax/template-syntax) that is almost identical. ([#12404](https://github.com/meta/docusaurus/pull/12404))
+
+</details>
+
+<details>
+
+<summary>
+  Browser support: the default Browserslist config is `baseline widely
+  available`
+</summary>
+
+This only affects sites without a `browserslist` config. We recommend that all sites adopt this [new default](../../browser-support.mdx#default-values): ([#12531](https://github.com/meta/docusaurus/pull/12531))
+
+```json title="package.json"
+{
+  "browserslist": ["baseline widely available"]
+}
+```
+
+</details>
+
+<details>
+
+<summary>
+  `docusaurus start`: the `HTTPS`, `SSL_CRT_FILE` and `SSL_KEY_FILE` env
+  variables are ignored
+</summary>
+
+Use the [CLI options](../../cli.mdx#enabling-https), or the prefixed env variables. ([#12717](https://github.com/meta/docusaurus/pull/12717))
+
+| Before | CLI option | Env variable |
+| --- | --- | --- |
+| `HTTPS=true` | `--https` | `DOCUSAURUS_HTTPS=true` |
+| `SSL_CRT_FILE=<path>` | `--ssl-cert <path>` | `DOCUSAURUS_SSL_CRT_FILE=<path>` |
+| `SSL_KEY_FILE=<path>` | `--ssl-key <path>` | `DOCUSAURUS_SSL_KEY_FILE=<path>` |
+
+</details>
+
+<details id="circleci">
+
+<summary>
+  `docusaurus deploy`: the CircleCI env variables are not used anymore
+</summary>
+
+The command **doesn't skip pull requests anymore** on CircleCI. Use a branch filter, so that your site is only deployed from your main branch: ([#12714](https://github.com/meta/docusaurus/pull/12714))
+
+```yaml title=".circleci/config.yml"
+workflows:
+  deploy:
+    jobs:
+      - deploy:
+          filters:
+            branches:
+              only: main
+```
+
+It also doesn't read `CIRCLE_PROJECT_USERNAME` and `CIRCLE_PROJECT_REPONAME`: use the `organizationName` and `projectName` config options, or the `ORGANIZATION_NAME` and `PROJECT_NAME` env variables.
+
+</details>
+
+<details>
+
+<summary>`docusaurus build`: the `--bundle-analyzer` option is removed</summary>
+
+Use [`@docusaurus/plugin-rsdoctor`](../../api/plugins/plugin-rsdoctor.mdx) instead, or add `webpack-bundle-analyzer` with [a small inline plugin](https://github.com/meta/docusaurus/pull/12541). ([#12541](https://github.com/meta/docusaurus/pull/12541))
+
+</details>
+
+<details>
+
+<summary>
+  `docusaurus write-heading-ids`: the default syntax depends on the Markdown
+  format
+</summary>
+
+It now writes `{/* #id */}` in MDX files, and `{#id}` in CommonMark files. Pass `--syntax classic` to always use `{#id}`. ([#12682](https://github.com/meta/docusaurus/pull/12682))
+
+</details>
+
+<details>
+
+<summary>Undocumented env variables are renamed or removed</summary>
+
+| Before | After |
+| --- | --- |
+| `WEBPACK_URL_LOADER_LIMIT` | `DOCUSAURUS_ASSET_INLINE_MAX_SIZE` ([#12651](https://github.com/meta/docusaurus/pull/12651)) |
+| `DOCUSAURUS_SSR_CONCURRENCY` | `DOCUSAURUS_SSG_CONCURRENCY` ([#12104](https://github.com/meta/docusaurus/pull/12104)) |
+| `TERSER_PARALLEL` | `DOCUSAURUS_BUNDLER_MINIMIZER_PARALLEL` ([#12635](https://github.com/meta/docusaurus/pull/12635)) |
+| `USE_SIMPLE_CSS_MINIFIER` | Removed ([#12604](https://github.com/meta/docusaurus/pull/12604)) |
+
+`DOCUSAURUS_SSG_WORKER_THREAD_COUNT=1` now means one worker thread, instead of no worker thread. ([#12501](https://github.com/meta/docusaurus/pull/12501))
+
+</details>

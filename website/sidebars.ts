@@ -146,7 +146,27 @@ const sidebars: SidebarsConfig = {
         type: 'doc',
         id: 'migration/index',
       },
-      items: ['migration/v3'],
+      items: [
+        {
+          type: 'category',
+          label: 'To Docusaurus v4',
+          description: 'Upgrade your site from Docusaurus v3 to Docusaurus v4.',
+          link: {
+            type: 'doc',
+            id: 'migration/v4/index',
+          },
+          items: [
+            'migration/v4/dependencies',
+            'migration/v4/site-config',
+            'migration/v4/content',
+            'migration/v4/styling',
+            'migration/v4/search',
+            'migration/v4/swizzling',
+            'migration/v4/plugins',
+          ],
+        },
+        'migration/v3',
+      ],
     },
   ],
   api: [

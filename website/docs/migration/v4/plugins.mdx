@@ -1,0 +1,222 @@
+---
+sidebar_label: Plugins
+description: Changes for plugin authors, and sites with local plugins.
+---
+
+# Upgrading plugins
+
+This page is for plugin authors, and for sites with local plugins.
+
+## Moved and removed utilities {/* #plugin-utils */}
+
+| Before, from `@docusaurus/utils` | After |
+| --- | --- |
+| `Globby`, `safeGlobby` | `glob`, `safeGlob` from `@docusaurus/glob` ([#12483](https://github.com/meta/docusaurus/pull/12483), [#11042](https://github.com/meta/docusaurus/pull/11042)) |
+| `GlobExcludeDefault`, `createMatcher`, `createAbsoluteFilePathMatcher`, `globTranslatableSourceFiles` | Import from `@docusaurus/glob` ([#12483](https://github.com/meta/docusaurus/pull/12483)) |
+| `getFileLoaderUtils` | `getAssetRuleUtils`, `findAssetRule`, `createAssetRequest`: see [asset rules](#asset-rules) ([#12651](https://github.com/meta/docusaurus/pull/12651)) |
+| `WEBPACK_URL_LOADER_LIMIT` | `ASSET_INLINE_MAX_SIZE` ([#12651](https://github.com/meta/docusaurus/pull/12651)) |
+| `escapeRegexp` | `RegExp.escape` ([#12150](https://github.com/meta/docusaurus/pull/12150)) |
+| `md5Hash` | `hashString` ([#13015](https://github.com/meta/docusaurus/pull/13015)) |
+| `getFileCommitDate`, `FileNotTrackedError`, `GitNotFoundError` | The [`siteConfig.vcs`](../../api/docusaurus.config.js.mdx#vcs) functions ([#12104](https://github.com/meta/docusaurus/pull/12104)) |
+| `FrontMatterTag` | Removed, tags are strings ([#12687](https://github.com/meta/docusaurus/pull/12687)) |
+
+## Bundler rules for images, SVGs and fonts {/* #asset-rules */}
+
+_Affects plugins using `configureWebpack()` to transform images, SVGs or fonts._
+
+Docusaurus now uses the [asset modules](https://rspack.rs/guide/features/asset-module) of the bundler, instead of `file-loader` and `url-loader`. All the built-in asset rules are in a single `oneOf` rule. ([#12651](https://github.com/meta/docusaurus/pull/12651))
+
+:::tip[How to upgrade]
+
+Adding a rule with your own loader is not enough anymore: wrap the built-in rule.
+
+```js
+import {getAssetRuleUtils, findAssetRule} from '@docusaurus/utils';
+
+export default function myPlugin() {
+  return {
+    name: 'my-plugin',
+    configureWebpack(config, isServer) {
+      const {parentRules, rule} = findAssetRule({
+        rules: config.module.rules,
+        test: getAssetRuleUtils(isServer).rules.images().test,
+      });
+      parentRules[parentRules.indexOf(rule)] = {
+        test: rule.test,
+        with: {type: {not: 'text'}},
+        oneOf: [
+          {
+            issuer: /\.(?:tsx?|jsx?|mdx?)$/i,
+            type: 'javascript/auto',
+            use: ['my-loader'],
+          },
+          rule,
+        ],
+      };
+    },
+  };
+}
+```
+
+Replace `getFileLoaderUtils().loaders.file()` with `{type: 'asset/resource'}`, and `loaders.url()` with `{type: 'asset'}`.
+
+:::
+
+## Less common changes {/* #less-common-changes */}
+
+<details>
+
+<summary>`postBuild()`: the `head` param is removed</summary>
+
+Use `routesBuildMetadata` instead. See the [Docusaurus v3.8 release notes](/blog/releases/3.8#postbuild-change). ([#12084](https://github.com/meta/docusaurus/pull/12084))
+
+</details>
+
+<details>
+
+<summary>`configureWebpack()`: Rspack is upgraded from v1 to v2</summary>
+
+This affects plugins that already support Docusaurus Faster, and use Rspack-specific options or plugins. Read the [Rspack v2 migration guide](https://rspack.rs/guide/migration/rspack_1.x). ([#12187](https://github.com/meta/docusaurus/pull/12187))
+
+</details>
+
+<details>
+
+<summary>
+  `configureWebpack()`: `getJSLoader()` doesn't accept `babelOptions` anymore
+</summary>
+
+If your plugin needs specific Babel options, declare its own `babel-loader` rule. ([#12721](https://github.com/meta/docusaurus/pull/12721))
+
+</details>
+
+<details>
+
+<summary>`configureWebpack()`: `html-webpack-plugin` is removed</summary>
+
+This affects plugins using the hooks of `html-webpack-plugin` in development. Use the [`injectHtmlTags()`](../../api/plugin-methods/lifecycle-apis.mdx#injectHtmlTags) lifecycle instead. ([#12502](https://github.com/meta/docusaurus/pull/12502))
+
+</details>
+
+<details>
+
+<summary>
+  `configureWebpack()`: `devServer` options are passed to the Rspack dev server
+</summary>
+
+They are now options of [`@rspack/dev-server`](https://rspack.rs/config/dev-server), or `webpack-dev-server` v6 for the sites that [keep using webpack](./site-config.mdx#keep-using-webpack). ([#12410](https://github.com/meta/docusaurus/pull/12410))
+
+</details>
+
+<details>
+
+<summary>`configurePostCss()`: the `plugins` array is empty by default</summary>
+
+It doesn't contain `postcss-preset-env` anymore. Plugins reading or changing `plugins[0]` must be updated. ([#13206](https://github.com/meta/docusaurus/pull/13206))
+
+</details>
+
+<details>
+
+<summary>`extendCli()`: Commander is upgraded from v5 to v15</summary>
+
+Most plugins are not affected. Short flags must have a single character (`-t`, not `-to`), and the TypeScript type is `Command` instead of `CommanderStatic`. See the [Commander changelog](https://github.com/tj/commander.js/blob/master/CHANGELOG.md). ([#12466](https://github.com/meta/docusaurus/pull/12466))
+
+</details>
+
+<details>
+
+<summary>`validateOptions()`: Joi is upgraded from v17 to v18</summary>
+
+This affects plugins using the `Joi` export of `@docusaurus/utils-validation`. See the [Joi v18 release notes](https://github.com/hapijs/joi/issues/3094). ([#11988](https://github.com/meta/docusaurus/pull/11988))
+
+</details>
+
+<details>
+
+<summary>
+  `allContentLoaded()`: loaded docs don't have the `sidebar`, `previous` and
+  `next` attributes anymore
+</summary>
+
+Compute them from the `sidebars` of the version, or read them at runtime with the `useDoc()` hook. The theme is not affected. ([#12724](https://github.com/meta/docusaurus/pull/12724))
+
+</details>
+
+<details>
+
+<summary>`readLastUpdateData()`: the `vcs` param is required</summary>
+
+This function of `@docusaurus/utils` doesn't have a default value for its 4th param anymore. ([#13379](https://github.com/meta/docusaurus/pull/13379))
+
+```diff
+ const lastUpdate = await readLastUpdateData(
+   filePath,
+   options,
+   frontMatter.last_update,
++  context.siteConfig.vcs,
+ );
+```
+
+</details>
+
+<details>
+
+<summary>Remark and Rehype plugins: admonitions are MDX JSX elements</summary>
+
+After the admonitions plugin, an admonition is an `mdxJsxFlowElement` node named `admonition`, instead of a `containerDirective` node. The plugins of `beforeDefaultRemarkPlugins` still receive the directive. ([#12459](https://github.com/meta/docusaurus/pull/12459))
+
+</details>
+
+<details>
+
+<summary>
+  `addRoute()`: the `context` of nested routes is namespaced under `data`
+</summary>
+
+`useRouteContext()` now also returns the context of nested routes, which was ignored before. ([#12725](https://github.com/meta/docusaurus/pull/12725))
+
+</details>
+
+<details>
+
+<summary>
+  `@generated/registry`: entries don't contain the module path anymore
+</summary>
+
+The entries of this undocumented module are now `[loader, moduleId]`, instead of `[loader, modulePath, moduleId]`. To load a module by its path, import it directly with `import()`. This also affects an ejected `@theme/DebugRegistry`. ([#13398](https://github.com/meta/docusaurus/pull/13398))
+
+</details>
+
+<details>
+
+<summary>Config files and plugins are loaded with Jiti v2</summary>
+
+We don't expect any difference. If your config file, sidebars or local plugins fail to load, please [report it](https://github.com/meta/docusaurus/issues/new/choose). ([#12045](https://github.com/meta/docusaurus/pull/12045))
+
+</details>
+
+<details>
+
+<summary>
+  `@docusaurus/bundler`, `@docusaurus/babel`, `@docusaurus/mdx-loader`,
+  `@docusaurus/lqip-loader`: low-level APIs have changed
+</summary>
+
+- `getHtmlMinifier()` of `@docusaurus/bundler` doesn't have parameters anymore, and the `HtmlMinifierType` type is removed. ([#12611](https://github.com/meta/docusaurus/pull/12611))
+- `getBabelOptions()` of `@docusaurus/babel` accepts a `configFile` path instead of `babelOptions`. ([#12721](https://github.com/meta/docusaurus/pull/12721))
+- `createMDXLoaderItem()` and `createMDXLoaderRule()` of `@docusaurus/mdx-loader` don't accept `useCrossCompilerCache` anymore: the cache is always used. ([#12605](https://github.com/meta/docusaurus/pull/12605))
+- `@docusaurus/lqip-loader` must be chained after a loader that exports the URL of the image. ([#12651](https://github.com/meta/docusaurus/pull/12651))
+- `@docusaurus/cssnano-preset` is removed. ([#12604](https://github.com/meta/docusaurus/pull/12604))
+
+</details>
+
+<details>
+
+<summary>
+  PWA: the service worker is compiled for the browsers you support
+</summary>
+
+It now follows your [Browserslist config](../../browser-support.mdx), instead of targeting Chrome 56. ([#12629](https://github.com/meta/docusaurus/pull/12629))
+
+</details>

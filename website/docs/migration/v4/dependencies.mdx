@@ -1,0 +1,173 @@
+---
+sidebar_label: Dependencies
+description: Upgrade Docusaurus, Node.js, React and TypeScript.
+---
+
+# Upgrading dependencies
+
+Docusaurus v4 requires the following dependencies:
+
+- Node.js v26.15.1+
+- React v19.3.1+
+- TypeScript v6.0+, for TypeScript users
+
+A typical `package.json` dependency upgrade example:
+
+```diff title="package.json"
+ {
+   "dependencies": {
+     // upgrade to Docusaurus v4
+-    "@docusaurus/core": "3.10.2",
+-    "@docusaurus/preset-classic": "3.10.2",
++    "@docusaurus/core": "4.0.0",
++    "@docusaurus/preset-classic": "4.0.0",
+     // remove Docusaurus Faster, now built-in
+-    "@docusaurus/faster": "3.10.2",
+-    "@mdx-js/react": "^3.0.0",
++    "@mdx-js/react": "^3.1.1",
+     // upgrade to React v19.3.1+
+-    "react": "^18.0.0",
+-    "react-dom": "^18.0.0"
++    "react": "^19.3.1",
++    "react-dom": "^19.3.1"
+   },
+   "devDependencies": {
+     // upgrade Docusaurus dev dependencies to v4
+-    "@docusaurus/module-type-aliases": "3.10.2",
+-    "@docusaurus/types": "3.10.2"
++    "@docusaurus/module-type-aliases": "4.0.0",
++    "@docusaurus/types": "4.0.0"
+   },
+   "engines": {
+     // require Node.js v26.15.1+
+-    "node": ">=20.0"
++    "node": ">=26.15.1"
+   }
+ }
+```
+
+:::warning[Upgrading community plugins]
+
+If your site uses third-party community plugins and themes, you might need to upgrade them.
+
+Make sure those plugins are compatible with Docusaurus v4 before attempting an upgrade.
+
+:::
+
+## Node.js v26.15.1+ {/* #nodejs */}
+
+Docusaurus v4 only supports the Node.js 26 LTS line, starting with v26.15.1. Older versions are rejected at startup. ([#11914](https://github.com/meta/docusaurus/pull/11914), [#12463](https://github.com/meta/docusaurus/pull/12463), [#12821](https://github.com/meta/docusaurus/pull/12821), [#13330](https://github.com/meta/docusaurus/pull/13330))
+
+:::tip[How to upgrade]
+
+Upgrade Node.js everywhere your site is built: your computer, your CI, and your hosting provider. Update the files that pin its version, such as `.nvmrc`, `Dockerfile`, `netlify.toml` or your GitHub Actions workflows.
+
+```bash
+nvm install 26
+nvm use 26
+```
+
+:::
+
+## React v19.3.1+ {/* #react */}
+
+Docusaurus v4 drops support for React 18, and requires the latest React 19 features. ([#11916](https://github.com/meta/docusaurus/pull/11916), [#12435](https://github.com/meta/docusaurus/pull/12435))
+
+:::tip[How to upgrade]
+
+If your site has custom React components, read the [React 19 upgrade guide](https://react.dev/blog/2024/04/25/react-19-upgrade-guide). Also make sure that your third-party React libraries support React 19.
+
+:::
+
+## TypeScript v6.0+ {/* #typescript */}
+
+_Only for TypeScript users._
+
+Docusaurus v4 requires TypeScript v6.0+, and supports TypeScript v7. ([#11915](https://github.com/meta/docusaurus/pull/11915), [#12487](https://github.com/meta/docusaurus/pull/12487))
+
+:::tip[How to upgrade]
+
+Upgrade the dependencies, and add the Node.js types: TypeScript 6 doesn't load them automatically, and your config files need them.
+
+```diff title="package.json"
+ {
+   "devDependencies": {
+-    "@docusaurus/tsconfig": "3.10.2",
+-    "@types/react": "^18.0.0",
+-    "typescript": "~5.9.0"
++    "@docusaurus/tsconfig": "4.0.0",
++    "@types/node": "^26.6.1",
++    "@types/react": "^19.3.4",
++    "typescript": "~7.1.2"
+   }
+ }
+```
+
+Our base config now handles the `@site` alias and the excluded folders, so yours can be simpler:
+
+```diff title="tsconfig.json"
+ {
+   "extends": "@docusaurus/tsconfig",
+-  "exclude": [".docusaurus", "build"],
+   "compilerOptions": {
+-    "baseUrl": ".",
+-    "ignoreDeprecations": "6.0"
++    "types": ["node"]
+   }
+ }
+```
+
+:::
+
+## Less common changes {/* #less-common-changes */}
+
+<details>
+
+<summary>`@docusaurus/plugin-google-analytics` is removed</summary>
+
+This plugin was deprecated and useless: Google shut down Universal Analytics. Remove it, along with the `googleAnalytics` option of the classic preset, and use [`plugin-google-gtag`](../../api/plugins/plugin-google-gtag.mdx) or [`plugin-google-tag-manager`](../../api/plugins/plugin-google-tag-manager.mdx) instead. ([#12081](https://github.com/meta/docusaurus/pull/12081))
+
+</details>
+
+<details>
+
+<summary>`@docusaurus/eslint-plugin` requires ESLint v8.57+</summary>
+
+The plugin now supports ESLint flat configs. The legacy configs still work, but we recommend [migrating to a flat config](../../api/misc/eslint-plugin/README.mdx): their support will be removed in the future. ([#12025](https://github.com/meta/docusaurus/pull/12025))
+
+</details>
+
+<details>
+
+<summary>`@docusaurus/plugin-rsdoctor` uses Rsdoctor v2</summary>
+
+Rsdoctor v1 options are converted automatically, with a warning for each option to migrate. Options without an equivalent are ignored. Read the [Rsdoctor v2 migration guide](https://rsdoctor.rs/guide/migration/migration-v2). Sites that [keep using webpack](./site-config.mdx#keep-using-webpack) still use Rsdoctor v1. ([#12734](https://github.com/meta/docusaurus/pull/12734))
+
+</details>
+
+<details>
+
+<summary>`@docusaurus/plugin-ideal-image` uses `sharp` v0.35</summary>
+
+It doesn't have a `postinstall` script anymore. On platforms without a prebuilt binary, you may have to [build `sharp` from source](https://sharp.pixelplumbing.com/install/#building-from-source). ([#12188](https://github.com/meta/docusaurus/pull/12188))
+
+</details>
+
+<details>
+
+<summary>Bun users need Bun v1.4.3+</summary>
+
+Older versions are rejected at startup. ([#13048](https://github.com/meta/docusaurus/pull/13048))
+
+</details>
+
+<details>
+
+<summary>
+  `core-js`, `file-loader` and `url-loader` are not installed by Docusaurus
+  anymore
+</summary>
+
+If your code imports one of them, add it to the dependencies of your site. Otherwise, remove them from your `package.json` if they are there: Docusaurus doesn't use them. ([#12592](https://github.com/meta/docusaurus/pull/12592), [#12651](https://github.com/meta/docusaurus/pull/12651))
+
+</details>
