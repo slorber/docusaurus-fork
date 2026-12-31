@@ -9,15 +9,11 @@ import Feedback from './_feedback.mdx';
 
 This page is for sites using `themeConfig.algolia`.
 
+For most sites, the upgrade is a small config change: [`indexName` becomes `indices`](#algolia-indices). Only sites using Ask AI have more work to do, because they must [migrate to Agent Studio](#ask-ai).
+
 Docusaurus v4 requires [DocSearch v5](https://docsearch.algolia.com/), and drops support for DocSearch v3 and v4. ([#11917](https://github.com/meta/docusaurus/pull/11917), [#13279](https://github.com/meta/docusaurus/pull/13279))
 
 If `@docsearch/react` is in your dependencies, upgrade it to `^5.3.0`, or remove it if you don't import it.
-
-:::info[Known problems]
-
-DocSearch v5 is a recent upgrade, and some problems and limitations remain, in particular with Ask AI and with multiple indices. We track them in a meta-issue: [DocSearch v5: known problems and limitations](https://github.com/meta/docusaurus/issues/13326). Check it before reporting a problem.
-
-:::
 
 ## `indexName` becomes `indices` {/* #algolia-indices */}
 
@@ -112,6 +108,8 @@ DocSearch v5 has a new stylesheet. For example, the selected result uses `--docs
 
 </details>
 
+{/* TODO SearchBar refactor: update this section once https://github.com/meta/docusaurus/pull/13419 is merged (SearchBar split into a context, smaller components and client exports) */}
+
 <details>
 
 <summary>I swizzled `SearchBar`</summary>
@@ -120,8 +118,12 @@ An ejected `SearchBar` must be [ejected again](../../search.mdx#editing-the-algo
 
 - The `indexName` and `searchParameters` props are replaced by `indices`. ([#13278](https://github.com/meta/docusaurus/pull/13278))
 - `useAlgoliaAskAi()` doesn't return `currentPlaceholder` and `extraAskAiProps` anymore. The props it contained (`askAi`, `isAskAiActive`, `onAskAiToggle`) are returned directly. ([#13349](https://github.com/meta/docusaurus/pull/13349), [#13402](https://github.com/meta/docusaurus/pull/13402))
-- `mergeFacetFilters` must be imported from `@docsearch/react/utils`. ([#13279](https://github.com/meta/docusaurus/pull/13279))
+- `mergeFacetFilters` is removed from `@docusaurus/theme-search-algolia/client`. Import it from `@docsearch/react/utils` instead. ([#13279](https://github.com/meta/docusaurus/pull/13279))
 
 </details>
+
+## Troubleshooting {/* #troubleshooting */}
+
+If something doesn't work as expected, check the [DocSearch v5 meta-issue](https://github.com/meta/docusaurus/issues/13326) before reporting it: we track the known problems and limitations there.
 
 <Feedback />
