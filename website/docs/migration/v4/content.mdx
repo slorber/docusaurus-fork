@@ -88,10 +88,14 @@ This command also adds explicit ids to the headings that don't have one.
 
 If you migrate your content before upgrading, add `--syntax mdx-comment`: Docusaurus v3 uses the `{#my-id}` syntax by default.
 
-If some of your files are CommonMark, through the `markdown.format` option or the `mdx.format` front matter, they must keep the `{#my-id}` syntax. The command of Docusaurus v4 ignores the front matter, and the one of Docusaurus v3 ignores both. In these cases, pass the files to convert and their syntax, for example:
+If some of your files are CommonMark, the syntax depends on the format of each file, not on its extension. The command of Docusaurus v4 reads the `markdown.format` option but ignores the `mdx.format` front matter, and the one of Docusaurus v3 ignores both. In these cases, pass the files of each format with their syntax:
 
 ```bash npm2yarn
-npx docusaurus write-heading-ids . "docs/**/*.mdx" --syntax mdx-comment --migrate
+# Files compiled as MDX, for example with the "mdx.format: mdx" front matter
+npx docusaurus write-heading-ids . docs/compiled-as-mdx.md --syntax mdx-comment --migrate
+
+# Files compiled as CommonMark, for example with the "mdx.format: md" front matter
+npx docusaurus write-heading-ids . docs/compiled-as-md.mdx --syntax classic --migrate
 ```
 
 :::
