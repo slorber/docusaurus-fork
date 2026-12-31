@@ -5,7 +5,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import {beforeEach, describe, expect, it, vi} from 'vitest';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {
   mkdtempDisposable,
   readFile,
@@ -66,6 +66,10 @@ describe('writeHeadingIds', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
   });
 
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   describe('infers the syntax from the Markdown format', () => {
     it('uses mdx-comment for all files with the default "mdx" format', async () => {
       const result = await testWriteHeadingIds({});
@@ -93,6 +97,14 @@ describe('writeHeadingIds', () => {
     });
     expect(result.md).toContain('## Heading {#heading}');
     expect(result.mdx).toContain('## Heading {#heading}');
+  });
+
+  // Simulates a site on another Windows drive, that no relative path can reach
+  it('supports files that relative paths cannot reach', async () => {
+    vi.spyOn(process, 'cwd').mockReturnValue(await realpath(tmpdir()));
+    const result = await testWriteHeadingIds({});
+    expect(result.md).toContain('## Heading {/* #heading */}');
+    expect(result.mdx).toContain('## Heading {/* #heading */}');
   });
 
   it('logs the modified files relative to the current folder', async () => {
