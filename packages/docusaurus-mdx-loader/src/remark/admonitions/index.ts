@@ -5,6 +5,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 import {visit} from 'unist-util-visit';
+import logger from '@docusaurus/logger';
 import {transformNode} from '../utils';
 import type {Transformer, Plugin} from 'unified';
 import type {ContainerDirective} from 'mdast-util-directive';
@@ -69,6 +70,26 @@ function getTextOnlyTitle(directiveLabel: DirectiveLabel): string | undefined {
     : undefined;
 }
 
+// Remark parses ":::note Title" as text, not as a directive
+// TODO Docusaurus v5: remove this migration error
+function checkLegacyTitles(root: Root, keywords: string[]) {
+  const legacyTitle = new RegExp(`^:{3,}(?:${keywords.join('|')}) `);
+  const lines: number[] = [];
+  visit(root, 'text', ({value, position}) => {
+    value.split('\n').forEach((text, index) => {
+      if (legacyTitle.test(text)) {
+        lines.push(position!.start.line + index);
+      }
+    });
+  });
+  if (lines.length > 0) {
+    throw new Error(
+      logger.interpolate`Admonition titles must be wrapped in brackets: use code=${':::note[Your title]'} instead of code=${':::note Your title'} (lines: ${lines.join(', ')})
+To keep supporting titles without brackets, set code=${'siteConfig.markdown.mdx1Compat.admonitions'} to code=${'true'}.`,
+    );
+  }
+}
+
 const plugin: Plugin<Partial<AdmonitionOptions>[], Root> = function plugin(
   this,
   optionsInput = {},
@@ -76,6 +97,8 @@ const plugin: Plugin<Partial<AdmonitionOptions>[], Root> = function plugin(
   const {keywords} = normalizeAdmonitionOptions(optionsInput);
 
   return (root) => {
+    checkLegacyTitles(root, keywords);
+
     visit(root, (node) => {
       if (node.type === 'containerDirective') {
         const isAdmonition = keywords.includes(node.name);

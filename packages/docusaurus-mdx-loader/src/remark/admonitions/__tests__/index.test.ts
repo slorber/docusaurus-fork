@@ -46,6 +46,28 @@ const processFixture = async (
 };
 
 describe('admonitions remark plugin', () => {
+  it('throws for titles without brackets', async () => {
+    const content = `:::note Title
+
+Body
+
+:::
+
+> :::tip **Rich** title
+
+\`:::note Inline code\`
+
+\`\`\`md
+:::note Code block
+\`\`\`
+`;
+    await expect(remark().use(directives).use(plugin, {}).process(content))
+      .rejects.toThrowErrorMatchingInlineSnapshot(`
+      [Error: Admonition titles must be wrapped in brackets: use \`:::note[Your title]\` instead of \`:::note Your title\` (lines: 1, 7)
+      To keep supporting titles without brackets, set \`siteConfig.markdown.mdx1Compat.admonitions\` to \`true\`.]
+    `);
+  });
+
   it('base', async () => {
     const result = await processFixture('base');
     await expect(result).toMatchSnapshot();

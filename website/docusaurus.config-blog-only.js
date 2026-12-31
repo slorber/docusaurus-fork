@@ -16,6 +16,12 @@ export default {
   // We can only warn now, since we have blog pages linking to non-blog pages...
   onBrokenLinks: 'warn',
   favicon: 'img/docusaurus.ico',
+  markdown: {
+    mdx1Compat: {
+      // Same as in docusaurus.config.ts
+      admonitions: true,
+    },
+  },
   themes: ['live-codeblock'],
   plugins: ['ideal-image'],
   presets: [
