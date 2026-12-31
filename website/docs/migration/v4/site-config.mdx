@@ -34,24 +34,26 @@ The `future` option itself still exists: `future.experimental_router` doesn't ch
  };
 ```
 
-If some flags were turned off, here is how to keep the former behavior:
+If you are not ready for some of these behaviors, you can still turn them off:
 
-| Removed flag | Now the default | To opt out |
+| Removed flag | New default behavior | To turn it off |
 | --- | --- | --- |
-| `v4.fasterByDefault` | [Rspack](#rspack) | `webpack: true` |
+| `v4.fasterByDefault`, `faster.rspackBundler` | [Rspack](#rspack) | `webpack: true` |
 | `v4.mdx1CompatDisabledByDefault` | [Strict MDX](./content.mdx#strict-mdx) | `markdown.mdx1Compat` |
 | `v4.siteStorageNamespacing` | [Namespaced site storage](#site-storage) | `storage.namespace: false` |
-| `v4.useCssCascadeLayers` | [CSS cascade layers](./styling.mdx#css-cascade-layers) | `cssCascadeLayers: false` |
-| `v4.removeLegacyPostBuildHeadAttribute` | [`postBuild({head})` removed](./plugins.mdx#less-common-changes) | — |
-| `faster.rspackBundler` | [Rspack](#rspack) | `webpack: true` |
-| `faster.gitEagerVcs` | [Git history read at once](#less-common-changes) | `vcs: 'default-v3'` |
-| `faster.swcJsLoader` | SWC loader with Rspack ([#12606](https://github.com/meta/docusaurus/pull/12606)) | — |
-| `faster.swcJsMinimizer` | SWC minimizer for JS ([#12610](https://github.com/meta/docusaurus/pull/12610)) | — |
-| `faster.swcHtmlMinimizer` | SWC minimizer for HTML ([#12609](https://github.com/meta/docusaurus/pull/12609)) | — |
-| `faster.lightningCssMinimizer` | Lightning CSS minimizer ([#12604](https://github.com/meta/docusaurus/pull/12604)) | — |
-| `faster.mdxCrossCompilerCache` | MDX compiled only once ([#12605](https://github.com/meta/docusaurus/pull/12605)) | — |
-| `faster.rspackPersistentCache` | Persistent cache with Rspack ([#12624](https://github.com/meta/docusaurus/pull/12624)) | — |
-| `faster.ssgWorkerThreads` | Static pages rendered in worker threads ([#12501](https://github.com/meta/docusaurus/pull/12501)) | — |
+| `v4.useCssCascadeLayers` | [CSS cascade layers](./styling.mdx#css-cascade-layers) | `cssCascadeLayers: false`, in the classic preset |
+| `faster.gitEagerVcs` | [Git history read all at once](#vcs) | `vcs: 'default-v3'` |
+
+The behaviors of the other flags are always on:
+
+- `v4.removeLegacyPostBuildHeadAttribute`: [`postBuild()` doesn't receive `head`](./plugins.mdx#less-common-changes)
+- `faster.swcJsLoader`: Rspack compiles your code with SWC ([#12606](https://github.com/meta/docusaurus/pull/12606))
+- `faster.swcJsMinimizer`: SWC minifies JavaScript ([#12610](https://github.com/meta/docusaurus/pull/12610))
+- `faster.swcHtmlMinimizer`: SWC minifies HTML ([#12609](https://github.com/meta/docusaurus/pull/12609))
+- `faster.lightningCssMinimizer`: Lightning CSS minifies CSS ([#12604](https://github.com/meta/docusaurus/pull/12604))
+- `faster.mdxCrossCompilerCache`: MDX files are compiled only once ([#12605](https://github.com/meta/docusaurus/pull/12605))
+- `faster.rspackPersistentCache`: Rspack uses a persistent cache ([#12624](https://github.com/meta/docusaurus/pull/12624))
+- `faster.ssgWorkerThreads`: static pages are rendered in worker threads ([#12501](https://github.com/meta/docusaurus/pull/12501))
 
 :::
 
@@ -64,8 +66,8 @@ Docusaurus v4 bundles your site with [Rspack](https://rspack.rs/), and compiles 
 :::tip[How to upgrade]
 
 - Remove `@docusaurus/faster` from your dependencies: it is now built-in. ([#12614](https://github.com/meta/docusaurus/pull/12614))
-- Delete your `babel.config.js` file if you have one: Rspack doesn't use it. If you customized it, look for an SWC equivalent, or keep using webpack and Babel for now.
-- Check that the plugins customizing the bundler with `configureWebpack()` support Rspack. It is mostly [compatible with webpack loaders and plugins](https://rspack.rs/guide/compatibility/plugin).
+- Delete your `babel.config.js` file if you have one: Rspack doesn't use it. If you customized it, look for an SWC equivalent, or [keep using webpack and Babel](#keep-using-webpack) for now.
+- Check that your own plugins support Rspack, if they customize the bundler with `configureWebpack()`. All our official plugins and the most popular community plugins are already compatible. Rspack supports [most webpack loaders and plugins](https://rspack.rs/guide/compatibility/plugin), and we have an issue to [help plugin authors](https://github.com/meta/docusaurus/issues/10572).
 - Persist the `./node_modules/.cache` folder on your CI, to get faster rebuilds.
 
 :::
@@ -80,6 +82,8 @@ export default {
 };
 ```
 
+This turns on both webpack and Babel. Docusaurus uses your `babel.config.js` file if you have one, and its own Babel preset otherwise: see [how to customize Babel](../../configuration.mdx#customizing-babel-configuration).
+
 You also need to install dependencies that Docusaurus doesn't include anymore. ([#12567](https://github.com/meta/docusaurus/pull/12567), [#13199](https://github.com/meta/docusaurus/pull/13199))
 
 ```bash npm2yarn
@@ -90,7 +94,7 @@ npm install webpack-dev-server @swc/core
 
 <summary>I use webpack with the `swcJsLoader` flag</summary>
 
-webpack now always compiles your code with Babel. To keep using SWC, install `swc-loader`, and declare it with the `jsLoader` option. ([#12606](https://github.com/meta/docusaurus/pull/12606))
+With `webpack: true`, Docusaurus compiles your code with Babel. To keep using SWC with webpack, install `swc-loader`, and declare it with the `jsLoader` option. ([#12606](https://github.com/meta/docusaurus/pull/12606))
 
 ```js title="docusaurus.config.js"
 export default {
@@ -159,7 +163,7 @@ Use the preset of the `@docusaurus/babel` package. ([#12707](https://github.com/
 
 <summary>I customize the webpack loaders and plugins of Docusaurus</summary>
 
-`babel-loader`, `postcss-loader`, `copy-webpack-plugin` and other webpack dependencies are upgraded to new major versions. We don't expect it to affect your site, unless you rely on their options. ([#11924](https://github.com/meta/docusaurus/pull/11924))
+`babel-loader`, `css-loader` and `postcss-loader` are upgraded to new major versions ([#11924](https://github.com/meta/docusaurus/pull/11924), [#12424](https://github.com/meta/docusaurus/pull/12424)). `copy-webpack-plugin` is replaced by the built-in `CopyPlugin` of webpack ([#12457](https://github.com/meta/docusaurus/pull/12457)). We don't expect it to affect your site, unless you rely on their options.
 
 </details>
 
@@ -224,7 +228,9 @@ export default {
 
 The `localStorage` keys that Docusaurus uses in the browser now have a suffix computed from your site `url` and `baseUrl`: `theme` becomes `theme-<hash>`. This avoids conflicts between sites hosted on the same domain. ([#12619](https://github.com/meta/docusaurus/pull/12619))
 
-Your visitors will **lose their preferences once**: color mode, dismissed announcement bar, docs version, selected tabs.
+Your visitors will **lose their preferences once**: color mode, dismissed announcement bar, docs version, selected tabs. This also affects the third-party plugins and themes that store data with the Docusaurus storage APIs.
+
+If your site is translated, each language now has its own preferences, because each one has its own `baseUrl`. To share them, use the same string for all the languages, for example `namespace: 'my-site'`.
 
 :::tip[How to upgrade]
 
@@ -237,6 +243,53 @@ export default {
   },
 };
 ```
+
+<details>
+
+<summary>I want to preserve the preferences of my visitors</summary>
+
+Copy the former keys to the new ones with a [client module](../../api/docusaurus.config.js.mdx#clientModules). The color mode is only restored at the next page load, because the theme reads it before running this script.
+
+```js title="src/clientModules/migrateStorage.js"
+import ExecutionEnvironment from '@docusaurus/ExecutionEnvironment';
+import siteStorage from '@generated/site-storage';
+
+const keys = [
+  'theme',
+  'docusaurus.announcement.id',
+  'docusaurus.announcement.dismiss',
+  // One key per docs plugin id
+  'docs-preferred-version-default',
+  // One key per <Tabs groupId="...">
+  'docusaurus.tab.npm2yarn',
+];
+
+function migrateStorageKey(key) {
+  const newKey = `${key}${siteStorage.namespace}`;
+  const value = localStorage.getItem(key);
+  if (value !== null && localStorage.getItem(newKey) === null) {
+    localStorage.setItem(newKey, value);
+  }
+}
+
+if (ExecutionEnvironment.canUseDOM) {
+  try {
+    keys.forEach(migrateStorageKey);
+  } catch {
+    // The browser can block the access to localStorage
+  }
+}
+```
+
+```js title="docusaurus.config.js"
+export default {
+  clientModules: ['./src/clientModules/migrateStorage.js'],
+};
+```
+
+Remove this script after a few months, once most of your visitors came back.
+
+</details>
 
 :::
 
@@ -268,15 +321,16 @@ Remove it from your config: Google Analytics 4 ignores it, and [doesn't log or s
 
 </details>
 
-<details>
+<details id="vcs">
 
 <summary>
-  `experimental_vcs` presets are renamed, and the Git history is read at once
+  `experimental_vcs` presets are renamed, and the Git history is read all at
+  once, for better performance
 </summary>
 
 `future.experimental_vcs` becomes [`vcs`](../../api/docusaurus.config.js.mdx#vcs). The `default-v2` preset becomes `default`, and `default-v1` becomes `default-v3`. ([#12615](https://github.com/meta/docusaurus/pull/12615))
 
-To read the last update dates and authors, Docusaurus now reads the whole Git history once, instead of running one Git command per file. Use `vcs: 'default-v3'` to restore the former behavior. ([#12613](https://github.com/meta/docusaurus/pull/12613))
+To read the last update dates and authors, Docusaurus now reads the whole Git history all at once, instead of running one Git command per file. This is much faster, in particular for large sites. Use `vcs: 'default-v3'` to restore the former behavior. ([#12613](https://github.com/meta/docusaurus/pull/12613))
 
 </details>
 
