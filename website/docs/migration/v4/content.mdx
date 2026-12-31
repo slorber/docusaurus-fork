@@ -84,7 +84,7 @@ npx docusaurus write-heading-ids --migrate
 
 This command also adds explicit ids to the headings that don't have one.
 
-If you migrate your content before upgrading, add `--syntax mdx-comment`: Docusaurus v3 uses the `{#my-id}` syntax by default.
+If you migrate your content before upgrading, add `--syntax mdx-comment`: Docusaurus v3 uses the `{#my-id}` syntax by default. If your site has CommonMark files (`markdown.format: 'detect'`), run the command after upgrading instead: on v3, this option would also convert them, and break their heading ids.
 
 :::
 
