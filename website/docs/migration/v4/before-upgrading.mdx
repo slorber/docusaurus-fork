@@ -89,46 +89,175 @@ export default {
 | Flag | What to check |
 | --- | --- |
 | `fasterByDefault` | Your site builds with [Rspack](./site-config.mdx#rspack), including your plugins |
-| `mdx1CompatDisabledByDefault` | Your content uses the [strict MDX](./content.mdx#strict-mdx) syntax: see the [next step](#content) |
+| `mdx1CompatDisabledByDefault` | Your content uses the [strict MDX](./content.mdx#strict-mdx) syntax: see the [next step](#content-optional) |
 | `useCssCascadeLayers` | Your [custom CSS](./styling.mdx#css-cascade-layers) still looks right |
 | `siteStorageNamespacing` | Your code doesn't read the [storage keys](./site-config.mdx#site-storage) of Docusaurus. The preferences of your visitors are reset now, and not again when you upgrade to v4 |
 | `removeLegacyPostBuildHeadAttribute` | Your plugins don't use the [`head` param of `postBuild()`](./plugins.mdx#less-common-changes) |
 
-## Update your content {/* #content */}
+<details>
 
-The new syntax works in both versions:
+<summary>`fasterByDefault` breaks my site: how to find the cause?</summary>
 
-- Wrap [admonition titles](./content.mdx#strict-admonitions) in brackets: `:::note[Title]`
-- Migrate your [heading ids](./content.mdx#strict-heading-ids) and [HTML comments](./content.mdx#strict-comments) to MDX comments
-- Replace the [removed admonition types](./content.mdx#admonition-types), such as `:::caution`
-- Replace `require('./image.png').default` with [an `import`](./content.mdx#require-assets)
-- Replace the [legacy blog author front matter](./content.mdx#less-common-changes), and declare your [tags](./content.mdx#less-common-changes) in a `tags.yml` file
-
-## Update your site config {/* #site-config */}
-
-Adopt the new defaults of Docusaurus v4, and fix what they report:
+This flag turns on all the [Docusaurus Faster](https://github.com/meta/docusaurus/issues/10556) flags. Set some of them to `false` to find the one that causes the problem:
 
 ```js title="docusaurus.config.js"
 export default {
-  onBrokenAnchors: 'throw',
-  themeConfig: {
-    colorMode: {
-      respectPrefersColorScheme: true,
+  future: {
+    v4: true,
+    faster: {
+      swcJsLoader: true,
+      swcJsMinimizer: true,
+      swcHtmlMinimizer: true,
+      lightningCssMinimizer: true,
+      mdxCrossCompilerCache: true,
+      rspackBundler: true,
+      rspackPersistentCache: true, // Requires rspackBundler
+      ssgWorkerThreads: true, // Requires v4.removeLegacyPostBuildHeadAttribute
+      gitEagerVcs: true,
     },
   },
 };
 ```
 
-- [Broken anchors](./site-config.mdx#broken-anchors) fail the build
-- [Dark mode](./site-config.mdx#color-mode) follows the system settings of your visitors
+Fix the problem before upgrading, or check that you can [still turn off this behavior](./site-config.mdx#future-flags) in Docusaurus v4.
 
-Also move the deprecated `onBrokenMarkdownLinks` option to [`markdown.hooks`](./site-config.mdx#on-broken-markdown-links).
+</details>
 
-## Update your CSS and React code {/* #code */}
+## Update your content {/* #content */}
 
-- Replace the [CSS class names](./styling.mdx#css-class-names) that are removed in v4: their replacements already exist
-- In your swizzled components, update the [imports](./swizzling.mdx#theme-imports) of docs hooks, and the deprecated `useColorMode()` attributes
-- Delete the swizzled components that you don't need anymore: you will have fewer of them to upgrade
+The new syntax works in both Docusaurus v3.10 and v4. If you have a lot of content, start with the changes that you can't postpone.
+
+### Required changes {/* #content-required */}
+
+Docusaurus v4 has no option to restore the former behavior.
+
+Import your [images and files](./content.mdx#require-assets), instead of using `require().default`:
+
+```diff title="docs/my-doc.mdx"
++import imageUrl from './image.png';
+
+-<img src={require('./image.png').default} />
++<img src={imageUrl} />
+```
+
+Replace the [legacy author front matter](./content.mdx#less-common-changes) of your blog posts:
+
+```diff title="blog/my-post.mdx"
+ ---
+-author: Jane Doe
+-author_url: https://example.com
++authors:
++  - name: Jane Doe
++    url: https://example.com
+ ---
+```
+
+Declare the label and permalink of your [tags](./content.mdx#less-common-changes) in a `tags.yml` file:
+
+```diff title="docs/my-doc.mdx"
+ ---
+ tags:
+-  - label: 'Docusaurus'
+-    permalink: '/docusaurus'
++  - docusaurus
+ ---
+```
+
+```yml title="docs/tags.yml"
+docusaurus:
+  label: 'Docusaurus'
+  permalink: '/docusaurus'
+```
+
+### Changes you can postpone {/* #content-optional */}
+
+Docusaurus v4 has an option to keep the former syntax for now.
+
+Use the [strict MDX](./content.mdx#strict-mdx) syntax. To postpone, turn on the `markdown.mdx1Compat` options, which work in both versions:
+
+```diff
+-:::note Title
++:::note[Title]
+
+ Some content
+
+ :::
+
+-## Heading {#my-id}
++## Heading {/* #my-id */}
+
+-<!-- truncate -->
++{/* truncate */}
+```
+
+Replace the [removed admonition types](./content.mdx#admonition-types). To postpone, declare them as custom admonition types when you upgrade:
+
+```diff
+-:::caution
++:::warning
+
+ Some content
+
+ :::
+```
+
+## Update your site config {/* #site-config */}
+
+Adopt the new options and defaults of Docusaurus v4:
+
+```diff title="docusaurus.config.js"
+ export default {
+-  onBrokenMarkdownLinks: 'warn',
++  onBrokenAnchors: 'throw',
++  markdown: {
++    hooks: {
++      onBrokenMarkdownLinks: 'warn',
++    },
++  },
+   themeConfig: {
+     colorMode: {
++      respectPrefersColorScheme: true,
+     },
+   },
+ };
+```
+
+- [`onBrokenMarkdownLinks`](./site-config.mdx#on-broken-markdown-links): moves to `markdown.hooks`.
+- [`onBrokenAnchors`](./site-config.mdx#broken-anchors): the build now fails on broken anchors, so that you can fix them. You can also keep `'warn'`, in both versions.
+- [`respectPrefersColorScheme`](./site-config.mdx#color-mode): there is nothing to fix, but new visitors can now see your site in another color mode. Check that it looks right in both modes. If you prefer to keep the current behavior, use `false`, in both versions.
+
+## Update your CSS {/* #css */}
+
+Replace the [CSS class names](./styling.mdx#css-class-names) that are removed in v4. All their replacements already exist in Docusaurus v3.10:
+
+```diff title="src/css/custom.css"
+-.docs-wrapper .navbar {
++.plugin-docs .navbar {
+   box-shadow: none;
+ }
+```
+
+## Update your swizzled components {/* #swizzled-components */}
+
+Delete the swizzled components that you don't need anymore: you will have fewer of them to upgrade.
+
+In the others, replace the [APIs](./swizzling.mdx#theme-imports) that are removed in v4. For example, the docs hooks have a new import:
+
+```diff title="src/theme/DocCardList/index.js"
+-import {useCurrentSidebarCategory} from '@docusaurus/theme-common';
++import {useCurrentSidebarCategory} from '@docusaurus/plugin-content-docs/client';
+```
+
+And `useColorMode()` has a simpler API:
+
+```diff title="src/components/MyComponent.js"
+-const {isDarkTheme, setLightTheme} = useColorMode();
++const {colorMode, setColorMode} = useColorMode();
++const isDarkTheme = colorMode === 'dark';
+
+-setLightTheme();
++setColorMode('light');
+```
 
 ## What must wait for v4 {/* #wait-for-v4 */}
 
@@ -136,8 +265,11 @@ These changes depend on Docusaurus v4. Make them together with the upgrade:
 
 - [Removing the `future` flags](./site-config.mdx#future-flags) and `@docusaurus/faster`
 - [Algolia search](./search.mdx): the `indices` option and DocSearch v5
+- The new import of [`useSearchQueryString` and `useSearchLinkCreator`](./swizzling.mdx#theme-imports), in swizzled components
 - The [`@docusaurus/glob`](./plugins.mdx#plugin-utils) imports and the [asset rules](./plugins.mdx#asset-rules), for plugins
 
-Once you are ready, [upgrade your dependencies](./dependencies.mdx).
+## Next steps {/* #next-steps */}
+
+This page doesn't cover all the breaking changes. Once you are ready to upgrade, follow the [migration guide](./index.mdx): start with your [dependencies](./dependencies.mdx), then read the other pages that concern your site.
 
 <Feedback />
