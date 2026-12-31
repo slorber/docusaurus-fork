@@ -1,0 +1,121 @@
+---
+slug: /migration/v4
+sidebar_label: To Docusaurus v4
+description: Upgrade your site from Docusaurus v3 to Docusaurus v4.
+---
+
+import DocCardList from '@theme/DocCardList';
+import Feedback from './_feedback.mdx';
+
+# Upgrading to Docusaurus v4
+
+This guide will help you upgrade your site from Docusaurus v3 to Docusaurus v4.
+
+Docusaurus v4 is a new **major version**, including **breaking changes** requiring you to adjust your site accordingly. We will guide you during this process.
+
+{/* Covers the breaking changes merged on main up to https://github.com/meta/docusaurus/commit/bcf897286ce6c5a834f8735464f89c20532af552 */}
+
+{/* When documenting newer ones, update the commit above. To list them: pnpm changelog --from v3.10.0 */}
+
+{/* TODO v4 stable release: remove this admonition */}
+
+:::info[Pre-release]
+
+Docusaurus v4 is not stable yet, and this guide can still change. Use the latest `alpha` or `beta` version [published on npm](https://www.npmjs.com/package/@docusaurus/core?activeTab=versions) in place of `4.0.0`, with the exact same version for all the `@docusaurus/*` packages.
+
+:::
+
+<Feedback />
+
+## Before upgrading {/* #before-upgrading */}
+
+You can do a good part of the work **now, while your site still uses Docusaurus v3**: upgrade Node.js, React and TypeScript, turn on the v4 future flags, update your content...
+
+👉 Read [**Before upgrading**](./before-upgrading.mdx) first: it lists all the steps you can take ahead of time.
+
+## Overview {/* #overview */}
+
+The breaking changes are grouped by scope, with one page per scope:
+
+<DocCardList />
+
+Here are the most important ones.
+
+:::warning[Silent changes]
+
+Docusaurus reports most breaking changes with an error that tells you what to do. The changes marked with ⚠️ are **silent**: your site can build successfully, and look or behave differently.
+
+:::
+
+### For all sites {/* #overview-all-sites */}
+
+[**Dependencies**](./dependencies.mdx)
+
+- [Node.js 26](./dependencies.mdx#nodejs) and [React 19](./dependencies.mdx#react) are required
+- [TypeScript 7](./dependencies.mdx#typescript) is recommended, and TypeScript 6 is the minimum version
+- `@docusaurus/faster` is now built-in, and must be removed from your dependencies
+
+[**Site config**](./site-config.mdx)
+
+- [The `future.v4` flags](./site-config.mdx#future-flags) are now built-in behaviors, enabled by default: remove them from your config
+- [Rspack](./site-config.mdx#rspack) replaces webpack and Babel, which are deprecated
+- [Broken anchors](./site-config.mdx#broken-anchors) fail the build
+- ⚠️ [Dark mode](./site-config.mdx#color-mode) follows the system settings of your visitors
+- ⚠️ [Site storage is namespaced](./site-config.mdx#site-storage): the preferences your visitors saved in their browser, such as the color mode, are reset once
+- ⚠️ [CircleCI](./site-config.mdx#circleci) pipelines can deploy your site from pull requests
+
+[**Markdown content**](./content.mdx)
+
+- [MDX is stricter](./content.mdx#strict-mdx): heading ids and comments must use a syntax that is valid in MDX
+- ⚠️ [`:::note Title`](./content.mdx#strict-admonitions) is displayed as plain text, use `:::note[Title]`
+- [`:::caution`](./content.mdx#admonition-types) and other legacy admonition types are removed
+- ⚠️ [`require('./image.png').default`](./content.mdx#require-assets) is `undefined`, use `require('./image.png')`
+- ⚠️ [Mermaid diagrams](./content.mdx#mermaid) can have a different layout
+
+### For some sites {/* #overview-some-sites */}
+
+[**Styling**](./styling.mdx), if you have custom CSS
+
+- ⚠️ [Your CSS always wins](./styling.mdx#css-cascade-layers) over the CSS of Docusaurus, thanks to CSS cascade layers
+- ⚠️ [Some CSS class names](./styling.mdx#css-class-names) are removed
+
+[**Algolia search**](./search.mdx), if you use the `themeConfig.algolia` option
+
+- [`indexName` becomes `indices`](./search.mdx#algolia-indices), with the upgrade to DocSearch v5
+- [Ask AI](./search.mdx#ask-ai), if you use it, requires an Agent Studio agent
+
+[**Swizzled components**](./swizzling.mdx), if you have components in `src/theme`
+
+- [Some components](./swizzling.mdx#theme-components) and [some imports](./swizzling.mdx#theme-imports) are moved or removed
+
+[**Plugins**](./plugins.mdx), if you maintain a plugin, or if your site has local plugins
+
+- [Some `@docusaurus/utils` exports](./plugins.mdx#plugin-utils) are moved or removed
+- [Bundler rules](./plugins.mdx#asset-rules) for images, SVGs and fonts use asset modules
+
+### Less common changes {/* #overview-less-common-changes */}
+
+Each page ends with a list of collapsed changes that affect few sites. Their titles tell you if you are concerned.
+
+## Troubleshooting {/* #troubleshooting */}
+
+In case of any upgrade problem, the first things to try are:
+
+- make sure all your docs compile in the [MDX playground](https://mdxjs.com/playground/)
+- delete `node_modules`, and install your dependencies again
+- delete your lockfile as a last resort. For security, use a [release cooldown](/blog/releases/3.10#secure-your-site)
+- run `docusaurus clear` to clear the caches
+- remove third-party plugins that might not support Docusaurus v4
+- delete all your swizzled components
+
+{/* TODO v4 feedback discussion: link to it here, and to a Discord channel if we create one */}
+
+Once you have tried that, you can ask for support in our [GitHub Discussions](https://github.com/meta/docusaurus/discussions).
+
+Please consider **our time is precious**. To ensure that your support request is not ignored, we kindly ask you to:
+
+- provide a **minimal** reproduction that we can easily run
+- provide a live deployment URL showing the problem in action (if your site can build)
+- explain clearly the problem, much more than an ambiguous "it doesn't work"
+- include as much relevant material as possible: code snippets, repo url, git branch urls, full stack traces, screenshots and videos
+- present your request clearly, concisely, showing us that you have made an effort to help us help you

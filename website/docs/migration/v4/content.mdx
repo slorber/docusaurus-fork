@@ -1,0 +1,336 @@
+---
+sidebar_label: Markdown content
+description: Strict MDX, admonitions, images and Mermaid diagrams.
+---
+
+import Feedback from './_feedback.mdx';
+
+# Upgrading your content
+
+This page lists the changes affecting your docs, blog posts and pages.
+
+## Strict MDX {/* #strict-mdx */}
+
+Docusaurus v3 supported syntax that is not valid MDX, through the `markdown.mdx1Compat` options. These options are now **off by default**, and we recommend migrating your content to standard syntax, that your other tools also understand. ([#12618](https://github.com/meta/docusaurus/pull/12618))
+
+The new syntax also works in Docusaurus v3: you can migrate your content before upgrading.
+
+:::tip[Not ready to migrate your content?]
+
+Turn on the options you need:
+
+```js title="docusaurus.config.js"
+export default {
+  markdown: {
+    mdx1Compat: {
+      admonitions: true,
+      headingIds: true,
+      comments: true,
+    },
+  },
+};
+```
+
+:::
+
+### Admonition titles {/* #strict-admonitions */}
+
+Admonition titles must be wrapped in brackets.
+
+```diff
+-:::note Your title
++:::note[Your title]
+
+ Some content
+
+ :::
+```
+
+:::danger[Silent change]
+
+Docusaurus doesn't report the former syntax: your page displays `:::note Your title` as plain text.
+
+:::
+
+:::tip[How to upgrade]
+
+Search and replace with a regular expression in your code editor:
+
+- Search: `^([> \t]*:::+[a-zA-Z]+) +([^\[{\s].*)$`
+- Replace: `$1[$2]`
+
+:::
+
+### Heading ids {/* #strict-heading-ids */}
+
+Explicit heading ids must be wrapped in an MDX comment.
+
+```diff
+-## My heading {#my-id}
++## My heading {/* #my-id */}
+```
+
+:::danger[Error message]
+
+> Could not parse expression with acorn
+
+:::
+
+:::tip[How to upgrade]
+
+Our CLI can migrate your content:
+
+```bash npm2yarn
+npx docusaurus write-heading-ids --migrate
+```
+
+This command also adds explicit ids to the headings that don't have one.
+
+If you migrate your content before upgrading, add `--syntax mdx-comment`: Docusaurus v3 uses the `{#my-id}` syntax by default.
+
+<details>
+
+<summary>
+  I use the `markdown.format` option, or the `mdx.format` front matter
+</summary>
+
+By default, Docusaurus compiles all your files as MDX, including `.md` files. If you changed this, your CommonMark files must keep the `{#my-id}` syntax.
+
+The command of Docusaurus v4 reads the `markdown.format` option but ignores the `mdx.format` front matter, and the one of Docusaurus v3 ignores both. In these cases, pass the files of each format with their syntax:
+
+```bash npm2yarn
+# Files compiled as MDX, for example with the "mdx.format: mdx" front matter
+npx docusaurus write-heading-ids . docs/compiled-as-mdx.md --syntax mdx-comment --migrate
+
+# Files compiled as CommonMark, for example with the "mdx.format: md" front matter
+npx docusaurus write-heading-ids . docs/compiled-as-md.mdx --syntax classic --migrate
+```
+
+</details>
+
+:::
+
+### HTML comments {/* #strict-comments */}
+
+MDX only supports JSX comments, including for the blog truncate marker.
+
+```diff
+-<!-- truncate -->
++{/* truncate */}
+```
+
+:::danger[Error message]
+
+> Unexpected character `!` (U+0021) before name, expected a character that can start a name
+
+:::
+
+## Removed admonition types {/* #admonition-types */}
+
+The `caution` type, deprecated since Docusaurus v3.0, is removed ([#12683](https://github.com/meta/docusaurus/pull/12683)), as well as the undocumented `secondary`, `success` and `important` types ([#12713](https://github.com/meta/docusaurus/pull/12713)). The build prints a warning when you still use them, and displays their content without the admonition.
+
+:::tip[How to upgrade]
+
+Use the type that has the same look, in Markdown and in JSX (`<Admonition type="warning">`). You can keep the former title:
+
+| Before         | After        | With the same title   |
+| -------------- | ------------ | --------------------- |
+| `:::caution`   | `:::warning` | `:::warning[caution]` |
+| `:::important` | `:::info`    | `:::info[important]`  |
+| `:::success`   | `:::tip`     | `:::tip[success]`     |
+| `:::secondary` | `:::note`    | `:::note[secondary]`  |
+
+If you have too much content to migrate, you can declare them as [custom admonition types](../../guides/markdown-features/markdown-features-admonitions.mdx#custom-admonition-type-components).
+
+:::
+
+## `require()` of images and files {/* #require-assets */}
+
+In JSX, `require('./image.png')` now returns the URL of the file, and `require('./image.png').default` is `undefined`. This affects images, fonts, videos, audio files and documents. ([#12651](https://github.com/meta/docusaurus/pull/12651))
+
+Markdown images and links (`![](./image.png)`) are not affected.
+
+:::danger[Silent change]
+
+The build doesn't fail: images are rendered without `src`, and links without `href`.
+
+:::
+
+:::tip[How to upgrade]
+
+Remove `.default`:
+
+```diff
+-<img src={require('./image.png').default} />
++<img src={require('./image.png')} />
+
+-<a href={require('./report.pdf').default}>Download</a>
++<a href={require('./report.pdf')}>Download</a>
+```
+
+Don't change `require('./image.svg').default`: SVG files are React components, and still need `.default`.
+
+Search your MDX, JS and TS files for the affected code with this regular expression, which ignores SVG files:
+
+```
+require\(['"][^'"]+\.(png|jpe?g|gif|webp|avif|ico|woff2?|ttf|otf|eot|mp4|avi|mov|mkv|mpe?g|vob|wmv|m4v|webm|ogv|wav|mp3|m4a|aac|oga|flac|pdf|docx?|xlsx?|zip|rar)['"]\)\.default
+```
+
+<details>
+
+<summary>I don't use the classic preset</summary>
+
+SVG files are only React components with [`@docusaurus/plugin-svgr`](../../api/plugins/plugin-svgr.mdx), which the classic preset includes. If your site doesn't use this plugin, `require('./image.svg')` returns a URL, like for the other images: remove `.default` there too.
+
+</details>
+
+You can also use `import`, which works the same way in Docusaurus v3 and v4:
+
+```jsx
+import imageUrl from './image.png';
+
+<img src={imageUrl} />;
+```
+
+:::
+
+## Mermaid diagrams {/* #mermaid */}
+
+_Only for sites using `@docusaurus/theme-mermaid`._
+
+Docusaurus v4 uses [Mermaid v12](https://github.com/mermaid-js/mermaid/releases/tag/mermaid%4012.0.0), which draws the supported diagrams with the ELK layout engine by default, and has a new look. Your diagrams can have a **different size and arrangement**. ([#12454](https://github.com/meta/docusaurus/pull/12454))
+
+:::tip[How to upgrade]
+
+- Review your diagrams visually.
+- Remove `@mermaid-js/layout-elk` from your dependencies: ELK is now included.
+- Replace the `flowchart.defaultRenderer`, `class.defaultRenderer` and `state.defaultRenderer` options with [`layout`](../../guides/markdown-features/markdown-features-diagrams.mdx#layouts).
+
+To keep the former layout and look:
+
+```js title="docusaurus.config.js"
+export default {
+  themeConfig: {
+    mermaid: {
+      options: {
+        layout: 'dagre',
+        look: 'classic',
+      },
+    },
+  },
+};
+```
+
+:::
+
+## Less common changes {/* #less-common-changes */}
+
+<details>
+
+<summary>
+  Blog posts: the `author`, `author_title`, `author_url` and `author_image_url`
+  front matter are removed
+</summary>
+
+Use the [`authors` front matter](../../blog.mdx#blog-post-authors). ([#12684](https://github.com/meta/docusaurus/pull/12684))
+
+```diff title="blog/my-post.mdx"
+ ---
+-author: Jane Doe
+-author_title: Maintainer
+-author_url: https://example.com
+-author_image_url: https://example.com/jane.png
++authors:
++  - name: Jane Doe
++    title: Maintainer
++    url: https://example.com
++    image_url: https://example.com/jane.png
+ ---
+```
+
+</details>
+
+<details>
+
+<summary>
+  Blog posts: the `id` front matter is ignored, without a warning
+</summary>
+
+It already had no effect. Use `slug` to customize the URL of a blog post. ([#12720](https://github.com/meta/docusaurus/pull/12720))
+
+</details>
+
+<details>
+
+<summary>
+  Tags with a `label` and a `permalink` must be declared in a `tags.yml` file
+</summary>
+
+Docs and blog `tags` front matter must be strings. Declare their label and permalink in a [tags file](../../api/plugins/plugin-content-docs.mdx#tags-file). ([#12687](https://github.com/meta/docusaurus/pull/12687))
+
+```diff title="docs/my-doc.mdx"
+ ---
+ tags:
+-  - label: 'Docusaurus'
+-    permalink: '/docusaurus'
++  - docusaurus
+ ---
+```
+
+```yml title="docs/tags.yml"
+docusaurus:
+  label: 'Docusaurus'
+  permalink: '/docusaurus'
+```
+
+</details>
+
+<details>
+
+<summary>Front matter and YAML files are parsed as YAML 1.2</summary>
+
+This affects sites using legacy YAML features in their front matter, authors, tags or category files: ([#12462](https://github.com/meta/docusaurus/pull/12462))
+
+- Merge keys (`<<`), and tags such as `!!timestamp`, `!!binary` and `!!set`, are not supported anymore. Anchors and aliases still work.
+- Unquoted dates are strings instead of JavaScript `Date` objects. This only matters for custom code reading the front matter, like a `parseFrontMatter` function.
+- An empty data file must contain `{}`.
+
+JavaScript front matter (`---js`) is not supported anymore either. ([#12182](https://github.com/meta/docusaurus/pull/12182))
+
+</details>
+
+<details>
+
+<summary>Blog feeds: feed readers may show some posts as new once</summary>
+
+- RSS `<guid>` elements now have `isPermaLink="false"`. ([#12060](https://github.com/meta/docusaurus/pull/12060))
+- Permalinks with spaces or non-ASCII characters are now encoded. This changes the id of these posts in the Atom feed. ([#12555](https://github.com/meta/docusaurus/pull/12555))
+- A custom `createFeedItems` function must return absolute URLs for `id` and `link`. ([#12555](https://github.com/meta/docusaurus/pull/12555))
+
+</details>
+
+<details>
+
+<summary>`<CodeBlock live>` must be written `<CodeBlock metastring="live">`</summary>
+
+This only affects JSX usage. Markdown code blocks (` ```jsx live `) keep working. ([#12679](https://github.com/meta/docusaurus/pull/12679))
+
+</details>
+
+<details>
+
+<summary>`require('!file-loader!./file.xyz')` doesn't work anymore</summary>
+
+Docusaurus doesn't install `file-loader` and `url-loader` anymore. Use `require('./file.pdf')` for the file types that Docusaurus supports, or a Markdown link for the others. ([#12651](https://github.com/meta/docusaurus/pull/12651))
+
+</details>
+
+<details>
+
+<summary>Asset file names have shorter hashes</summary>
+
+The URLs of your bundled images and files change once. This only matters if you hardcoded them somewhere. ([#12651](https://github.com/meta/docusaurus/pull/12651))
+
+</details>
+
+<Feedback />

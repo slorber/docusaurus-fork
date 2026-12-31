@@ -1,0 +1,131 @@
+---
+sidebar_label: Styling
+description: CSS cascade layers, and removed CSS class names.
+---
+
+import Feedback from './_feedback.mdx';
+
+# Upgrading your styles
+
+This page is for sites with custom CSS.
+
+## CSS cascade layers {/* #css-cascade-layers */}
+
+_Affects sites using the classic preset with custom CSS._
+
+The CSS that Docusaurus provides is now in [CSS cascade layers](../../styling-layout.mdx#css-cascade-layers), and your own CSS is not. As a consequence, **your CSS always wins** over ours, whatever its specificity: you can customize your site without `!important` or complex selectors. ([#12631](https://github.com/meta/docusaurus/pull/12631))
+
+Your site may look different if:
+
+- One of your CSS rules had no effect, because a more specific Docusaurus rule was winning. Your rule now applies.
+- You use `!important`: the opposite order applies, and a Docusaurus `!important` declaration wins over yours.
+
+:::tip[How to upgrade]
+
+Review your site visually, and remove the CSS rules that you don't want to apply. If you can't upgrade your CSS yet, turn off the layers:
+
+```js title="docusaurus.config.js"
+export default {
+  presets: [
+    [
+      'classic',
+      {
+        cssCascadeLayers: false,
+      },
+    ],
+  ],
+};
+```
+
+:::
+
+## Removed CSS class names {/* #css-class-names */}
+
+_Affects sites targeting these class names in their custom CSS._
+
+:::tip[How to upgrade]
+
+Use the replacements, which already exist in Docusaurus v3.10. ([#12681](https://github.com/meta/docusaurus/pull/12681))
+
+| Before            | After                                                    |
+| ----------------- | -------------------------------------------------------- |
+| `.main-wrapper`   | `.theme-layout-main`                                     |
+| `.docs-wrapper`   | `.plugin-docs`                                           |
+| `.blog-wrapper`   | `.plugin-blog`, which also matches the blog archive page |
+| `.mdx-wrapper`    | `.mdx-page`                                              |
+| `.tabs-container` | `.theme-tabs-container`                                  |
+
+:::
+
+## Less common changes {/* #less-common-changes */}
+
+<details>
+
+<summary>
+  `@custom-media` and PostCSS features: `postcss-preset-env` and `cssnano` are
+  removed
+</summary>
+
+[Lightning CSS](https://lightningcss.dev/) now minifies your CSS, adds the vendor prefixes, and converts modern syntax for the [browsers you support](../../browser-support.mdx). ([#12604](https://github.com/meta/docusaurus/pull/12604), [#13206](https://github.com/meta/docusaurus/pull/13206))
+
+- `@custom-media` is not converted anymore: use regular media queries.
+- `docusaurus start` serves your CSS as you wrote it. Use a recent browser in development.
+
+To restore the former behavior, install `postcss-preset-env`, and add it with an inline plugin:
+
+```js title="docusaurus.config.js"
+export default {
+  plugins: [
+    function postcssPresetEnvPlugin() {
+      return {
+        name: 'postcss-preset-env-plugin',
+        configurePostCss(postcssOptions) {
+          postcssOptions.plugins.push('postcss-preset-env');
+          return postcssOptions;
+        },
+      };
+    },
+  ],
+};
+```
+
+</details>
+
+<details>
+
+<summary>Inline SVGs: ids are prefixed, and XML namespaces are removed</summary>
+
+SVG files imported as React components get unique ids, so that several SVGs can't conflict on the same page ([#12690](https://github.com/meta/docusaurus/pull/12690)). The `xmlns` attribute is removed, and `xlink:href` becomes `href` ([#13005](https://github.com/meta/docusaurus/pull/13005)).
+
+If your CSS or JS code targets ids or `xlink:href` attributes inside these SVGs, use class names instead. You can also provide your own [`svgoConfig`](../../api/plugins/plugin-svgr.mdx#default-config).
+
+</details>
+
+<details>
+
+<summary>The default font can change on Linux</summary>
+
+Infima doesn't use the `system-ui` font anymore. Linux visitors with a custom desktop font get the first installed font of the stack instead. To choose your own fonts, set the `--ifm-font-family-base` CSS variable. ([#13148](https://github.com/meta/docusaurus/pull/13148))
+
+</details>
+
+<details>
+
+<summary>`infima` is replaced by `@docusaurus/infima`</summary>
+
+The class names and CSS variables are the same. This only affects sites that import `infima/...` files, or that match `node_modules/infima/dist` in a custom config of the CSS cascade layers plugin. Remove these imports, as the classic theme already loads Infima, and update the path to `node_modules/@docusaurus/infima/dist`. ([#13085](https://github.com/meta/docusaurus/pull/13085))
+
+</details>
+
+<details>
+
+<summary>
+  `docusaurus-plugin-sass` and other CSS preprocessors: CSS module class names
+  may be converted to camel case
+</summary>
+
+For CSS modules handled by a plugin with `getStyleLoaders()`, `styles['my-class']` may have to be written `styles.myClass`, unless the plugin sets the css-loader `exportLocalsConvention` option. The `.module.css` files are not affected. ([#12424](https://github.com/meta/docusaurus/pull/12424))
+
+</details>
+
+<Feedback />

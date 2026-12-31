@@ -1,0 +1,129 @@
+---
+sidebar_label: Algolia search
+description: DocSearch v5, and Ask AI with Agent Studio.
+---
+
+import Feedback from './_feedback.mdx';
+
+# Upgrading Algolia search
+
+This page is for sites using `themeConfig.algolia`.
+
+For most sites, the upgrade is a small config change: [`indexName` becomes `indices`](#algolia-indices). Only sites using Ask AI have more work to do, because they must [migrate to Agent Studio](#ask-ai).
+
+Docusaurus v4 requires [DocSearch v5](https://docsearch.algolia.com/), and drops support for DocSearch v3 and v4. ([#11917](https://github.com/meta/docusaurus/pull/11917), [#13279](https://github.com/meta/docusaurus/pull/13279))
+
+If `@docsearch/react` is in your dependencies, upgrade it to `^5.3.0`, or remove it if you don't import it.
+
+## `indexName` becomes `indices` {/* #algolia-indices */}
+
+:::tip[How to upgrade]
+
+Declare your index in the `indices` option. The `searchParameters` are now set for each index. ([#13278](https://github.com/meta/docusaurus/pull/13278))
+
+```diff title="docusaurus.config.js"
+ export default {
+   themeConfig: {
+     algolia: {
+       appId: 'YOUR_APP_ID',
+       apiKey: 'YOUR_SEARCH_API_KEY',
+-      indexName: 'YOUR_INDEX_NAME',
++      indices: ['YOUR_INDEX_NAME'],
+     },
+   },
+ };
+```
+
+With search parameters:
+
+```diff title="docusaurus.config.js"
+-indexName: 'YOUR_INDEX_NAME',
+-searchParameters: {facetFilters: ['type:content']},
++indices: [
++  {
++    name: 'YOUR_INDEX_NAME',
++    searchParameters: {facetFilters: ['type:content']},
++  },
++],
+```
+
+:::
+
+## Ask AI uses Algolia Agent Studio {/* #ask-ai */}
+
+_Only for sites using `themeConfig.algolia.askAi`._
+
+Ask AI now requires an [Agent Studio](https://docsearch.algolia.com/docs/agent-studio/getting-started) agent, that replaces your former assistant. ([#13279](https://github.com/meta/docusaurus/pull/13279))
+
+:::tip[How to upgrade]
+
+Create an agent, and update your config. Name the index of your agent in `searchParameters`: otherwise, the answers can come from [any docs version and language](../../search.mdx#ask-ai-contextual-search).
+
+```diff title="docusaurus.config.js"
+ askAi: {
+-  assistantId: 'YOUR_ALGOLIA_ASK_AI_ASSISTANT_ID',
+-  indexName: 'YOUR_MARKDOWN_INDEX_NAME',
++  agentId: 'YOUR_ALGOLIA_AGENT_ID',
++  searchParameters: {
++    YOUR_MARKDOWN_INDEX_NAME: {},
++  },
+ },
+```
+
+:::
+
+## Less common changes {/* #less-common-changes */}
+
+<details>
+
+<summary>
+  `facetFilters` on `language` or `docusaurus_tag` don't narrow contextual
+  search anymore
+</summary>
+
+Filters on the same facet are now combined with an `OR`, instead of an `AND`. To narrow the results, use `contextualSearch: false` with your own `facetFilters`, or a negated filter such as `docusaurus_tag:-docs-community-current`. ([#13279](https://github.com/meta/docusaurus/pull/13279))
+
+</details>
+
+<details>
+
+<summary>Search modal: some translation ids are renamed</summary>
+
+Rename them in your `i18n/<locale>/code.json` files. ([#11917](https://github.com/meta/docusaurus/pull/11917), [#13318](https://github.com/meta/docusaurus/pull/13318))
+
+| Before | After |
+| --- | --- |
+| `theme.SearchModal.placeholder` | `theme.SearchModal.searchBox.placeholderText` |
+| `theme.SearchModal.searchBox.resetButtonTitle` | `theme.SearchModal.searchBox.clearButtonTitle` |
+| `theme.SearchModal.searchBox.cancelButtonText` | `theme.SearchModal.searchBox.closeButtonText` |
+| `theme.SearchModal.footer.searchByText` | `theme.SearchModal.footer.poweredByText` |
+
+</details>
+
+<details>
+
+<summary>Search modal: custom `--docsearch-*` CSS may need adjustments</summary>
+
+DocSearch v5 has a new stylesheet. For example, the selected result uses `--docsearch-hit-focus-background`, and `--docsearch-hit-color` is not used anymore. See [Styling your Algolia search](../../search.mdx#styling-your-algolia-search). ([#13279](https://github.com/meta/docusaurus/pull/13279))
+
+</details>
+
+{/* TODO SearchBar refactor: update this section once https://github.com/meta/docusaurus/pull/13419 is merged (SearchBar split into a context, smaller components and client exports) */}
+
+<details>
+
+<summary>I swizzled `SearchBar`</summary>
+
+An ejected `SearchBar` must be [ejected again](../../search.mdx#editing-the-algolia-search-component): it relies on DocSearch v5 and on new hooks. ([#13279](https://github.com/meta/docusaurus/pull/13279))
+
+- The `indexName` and `searchParameters` props are replaced by `indices`. ([#13278](https://github.com/meta/docusaurus/pull/13278))
+- `useAlgoliaAskAi()` doesn't return `currentPlaceholder` and `extraAskAiProps` anymore. The props it contained (`askAi`, `isAskAiActive`, `onAskAiToggle`) are returned directly. ([#13349](https://github.com/meta/docusaurus/pull/13349), [#13402](https://github.com/meta/docusaurus/pull/13402))
+- `mergeFacetFilters` is removed from `@docusaurus/theme-search-algolia/client`. Import it from `@docsearch/react/utils` instead. ([#13279](https://github.com/meta/docusaurus/pull/13279))
+
+</details>
+
+## Troubleshooting {/* #troubleshooting */}
+
+If something doesn't work as expected, check the [DocSearch v5 meta-issue](https://github.com/meta/docusaurus/issues/13326) before reporting it: we track the known problems and limitations there.
+
+<Feedback />

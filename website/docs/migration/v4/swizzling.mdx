@@ -1,0 +1,130 @@
+---
+sidebar_label: Swizzled components
+description: Theme components and imports that moved.
+---
+
+import Feedback from './_feedback.mdx';
+
+# Upgrading swizzled components
+
+This page is for sites with components in `src/theme`.
+
+If you **ejected** components, the safest way to upgrade is to [eject them again](../../swizzling.mdx#ejecting), and apply your changes to the new version. If you **wrapped** them, you usually have nothing to do.
+
+Components that are [unsafe to swizzle](../../swizzling.mdx#what-is-safe-to-swizzle) can have other changes, not listed here.
+
+## Moved and removed components {/* #theme-components */}
+
+| Before | After |
+| --- | --- |
+| `@theme/CodeBlock/Content/Element` | `@theme/CodeBlock/Element` ([#12680](https://github.com/meta/docusaurus/pull/12680)) |
+| `@theme/CodeBlock/Content/String` | `@theme/CodeBlock/String` ([#12680](https://github.com/meta/docusaurus/pull/12680)) |
+| `@theme/Admonition/Type/Caution` | `@theme/Admonition/Type/Warning` ([#12683](https://github.com/meta/docusaurus/pull/12683)) |
+
+This also affects an ejected `@theme/CodeBlock`, because it imports the first two.
+
+## Moved and removed imports {/* #theme-imports */}
+
+Update the imports of your swizzled components.
+
+| Before, from `@docusaurus/theme-common` | After |
+| --- | --- |
+| `useCurrentSidebarCategory`, `filterDocCardListItems`, `useDocsPreferredVersion` | Import from `@docusaurus/plugin-content-docs/client` ([#12104](https://github.com/meta/docusaurus/pull/12104)) |
+| `useContextualSearchFilters` | [Removed](#contextual-search-filters), use `useDocsContextualSearchTags` from `@docusaurus/plugin-content-docs/client` ([#12104](https://github.com/meta/docusaurus/pull/12104)) |
+| `useSearchQueryString`, `useSearchLinkCreator` | Import from `@docusaurus/theme-search-algolia/client` ([#12108](https://github.com/meta/docusaurus/pull/12108)) |
+| `useColorMode().isDarkTheme` | `useColorMode().colorMode === 'dark'` ([#12085](https://github.com/meta/docusaurus/pull/12085)) |
+| `useColorMode().setLightTheme()`, `setDarkTheme()` | `useColorMode().setColorMode('light')`, `setColorMode('dark')` ([#12085](https://github.com/meta/docusaurus/pull/12085)) |
+| `processAdmonitionProps` | Removed, use the props directly ([#12731](https://github.com/meta/docusaurus/pull/12731)) |
+| `ThemeClassNames.wrapper` | See the [removed CSS class names](./styling.mdx#css-class-names) ([#12681](https://github.com/meta/docusaurus/pull/12681)) |
+| `groupBy` | `Object.groupBy` ([#12771](https://github.com/meta/docusaurus/pull/12771)) |
+| `UnlistedMetadata` | Removed, use `<Head>` with a `robots` meta tag ([#12086](https://github.com/meta/docusaurus/pull/12086)) |
+
+## Less common changes {/* #less-common-changes */}
+
+<details id="contextual-search-filters">
+
+<summary>
+  `useContextualSearchFilters()` is replaced by a lower-level hook
+</summary>
+
+`useDocsContextualSearchTags()` only returns the tags of the docs versions, as an array. To get the same `{locale, tags}` value as before: ([#12104](https://github.com/meta/docusaurus/pull/12104))
+
+```js
+import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
+import {useDocsContextualSearchTags} from '@docusaurus/plugin-content-docs/client';
+
+function useContextualSearchFilters() {
+  const {i18n} = useDocusaurusContext();
+  const docsTags = useDocsContextualSearchTags();
+  return {locale: i18n.currentLocale, tags: ['default', ...docsTags]};
+}
+```
+
+For Algolia, `useAlgoliaContextualFacetFilters()` from `@docusaurus/theme-search-algolia/client` directly returns the facet filters.
+
+</details>
+
+<details>
+
+<summary>
+  `@theme/Admonition`: titles with Markdown are passed as a `title` prop
+</summary>
+
+For `:::note[**Rich** title]`, the title was an `<mdxAdmonitionTitle>` child element. It is now a regular `title` prop, like text titles. ([#12459](https://github.com/meta/docusaurus/pull/12459))
+
+</details>
+
+<details>
+
+<summary>`@theme/CodeBlock`: the `live` prop is removed</summary>
+
+Read `props.metastring?.split(/\s+/).includes('live')` instead. ([#12679](https://github.com/meta/docusaurus/pull/12679))
+
+</details>
+
+<details>
+
+<summary>
+  `@theme/DocVersionRoot`: the `version` prop and `DocsVersionProvider` are
+  removed
+</summary>
+
+Use the `useDocsVersion()` hook, that works without a provider. ([#12725](https://github.com/meta/docusaurus/pull/12725))
+
+```diff title="src/theme/DocVersionRoot/index.js"
++import {useDocsVersion} from '@docusaurus/plugin-content-docs/client';
+
+ export default function DocVersionRoot(props) {
+-  const {version} = props;
++  const version = useDocsVersion();
+```
+
+</details>
+
+<details>
+
+<summary>`@theme/Tabs`: the undocumented `block` prop is removed</summary>
+
+Use the `className` prop with the `tabs--block` Infima class name instead. ([#12677](https://github.com/meta/docusaurus/pull/12677))
+
+</details>
+
+<details>
+
+<summary>
+  `@docusaurus/theme-common/internal`: some exports are moved or removed
+</summary>
+
+This entry point is internal, and can change at any time.
+
+| Before | After |
+| --- | --- |
+| `useDocCardDescriptionCategoryItemsPlural` | Import from `@docusaurus/plugin-content-docs/client` ([#12675](https://github.com/meta/docusaurus/pull/12675)) |
+| `useBlogTagsPostsPageTitle`, `useBlogAuthorPageTitle`, `translateBlogAuthorsListPageTitle`, `BlogAuthorsListViewAllLabel`, `BlogAuthorNoPostsLabel` | Import from `@docusaurus/plugin-content-blog/client` ([#12675](https://github.com/meta/docusaurus/pull/12675)) |
+| `useTreeifiedTOC(toc)` | `useFilteredAndTreeifiedTOC({toc, minHeadingLevel: 2, maxHeadingLevel: 6})` ([#12764](https://github.com/meta/docusaurus/pull/12764)) |
+| `useLocationChange`, `useHistoryPopHandler`, `useScrollController`, `useSmoothScrollTo` | Removed ([#12764](https://github.com/meta/docusaurus/pull/12764)) |
+| `parseCodeBlockTitle`, `parseLanguage`, `parseLines`, `getLineNumbersStart`, `containsLineNumbers` | Removed ([#12104](https://github.com/meta/docusaurus/pull/12104)) |
+
+</details>
+
+<Feedback />

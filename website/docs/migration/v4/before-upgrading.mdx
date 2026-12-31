@@ -1,0 +1,275 @@
+---
+sidebar_label: Before upgrading
+description: The steps you can take now, while your site still uses Docusaurus v3.
+---
+
+import Feedback from './_feedback.mdx';
+
+# Before upgrading
+
+You can do a good part of the work **now, while your site still uses Docusaurus v3**. The final upgrade will be smaller, and easier to review.
+
+Most steps are independent: you can deploy your site after each of them, and skip those that don't concern you.
+
+## Upgrade to Docusaurus v3.10 {/* #docusaurus-v3-10 */}
+
+Start with the [latest v3.10 release](/blog/releases/3.10): the next steps rely on it. Also fix the deprecation warnings that it prints.
+
+## Set up visual regression tests {/* #visual-regression-tests */}
+
+Some changes are silent: your site builds successfully, but looks different. For complex sites, we recommend setting up [visual regression tests](/blog/upgrading-frontend-dependencies-with-confidence-using-visual-regression-testing) first, to compare your site before and after each step.
+
+## Upgrade Node.js {/* #nodejs */}
+
+Docusaurus v4 requires [Node.js v26.15.1+](./dependencies.mdx#nodejs), which also works with Docusaurus v3.10. Upgrade it on your computer, your CI and your hosting provider.
+
+## Upgrade React {/* #react */}
+
+Docusaurus v4 requires [React v19.3.1+](./dependencies.mdx#react). Docusaurus v3 supports both React 18 and React 19.
+
+```bash npm2yarn
+npm install react@^19.3.1 react-dom@^19.3.1
+```
+
+If you use TypeScript, also upgrade `@types/react`.
+
+## Upgrade TypeScript {/* #typescript */}
+
+_Only for TypeScript users._
+
+Docusaurus v4 requires [TypeScript v6.0+](./dependencies.mdx#typescript), and we recommend TypeScript v7.
+
+TypeScript v7 removed the `baseUrl` option, which the base config of Docusaurus v3 uses. To use it with Docusaurus v3, override this option in your own config:
+
+```diff title="tsconfig.json"
+ {
+   "extends": "@docusaurus/tsconfig",
+   "compilerOptions": {
+-    "baseUrl": ".",
+-    "ignoreDeprecations": "6.0"
++    "baseUrl": null,
++    "paths": {"@site/*": ["./*"]}
+   },
+   "exclude": [".docusaurus", "build"]
+ }
+```
+
+You can remove this override once you use Docusaurus v4.
+
+## Turn on the v4 future flags {/* #future-flags */}
+
+The [`future.v4` flags](/blog/releases/3.10#v4-future-flags) turn on the new behaviors of Docusaurus v4 in Docusaurus v3. This is the most useful step: a site that already uses them all has done a good part of the migration.
+
+Install `@docusaurus/faster`, with the same version as your other Docusaurus packages, and turn the flags on:
+
+```js title="docusaurus.config.js"
+export default {
+  future: {
+    v4: true,
+  },
+};
+```
+
+If this breaks too many things at once, turn them on one by one:
+
+```js title="docusaurus.config.js"
+export default {
+  future: {
+    v4: {
+      fasterByDefault: true,
+      mdx1CompatDisabledByDefault: true,
+      useCssCascadeLayers: true,
+      siteStorageNamespacing: true,
+      removeLegacyPostBuildHeadAttribute: true,
+    },
+  },
+};
+```
+
+| Flag | What to check |
+| --- | --- |
+| `fasterByDefault` | Your site builds with [Rspack](./site-config.mdx#rspack), including your plugins |
+| `mdx1CompatDisabledByDefault` | Your content uses the [strict MDX](./content.mdx#strict-mdx) syntax: see the [next step](#content-optional) |
+| `useCssCascadeLayers` | Your [custom CSS](./styling.mdx#css-cascade-layers) still looks right |
+| `siteStorageNamespacing` | Your code doesn't read the [storage keys](./site-config.mdx#site-storage) of Docusaurus. The preferences of your visitors are reset now, and not again when you upgrade to v4 |
+| `removeLegacyPostBuildHeadAttribute` | Your plugins don't use the [`head` param of `postBuild()`](./plugins.mdx#less-common-changes) |
+
+<details>
+
+<summary>`fasterByDefault` breaks my site: how to find the cause?</summary>
+
+This flag turns on all the [Docusaurus Faster](https://github.com/meta/docusaurus/issues/10556) flags. Set some of them to `false` to find the one that causes the problem:
+
+```js title="docusaurus.config.js"
+export default {
+  future: {
+    v4: true,
+    faster: {
+      swcJsLoader: true,
+      swcJsMinimizer: true,
+      swcHtmlMinimizer: true,
+      lightningCssMinimizer: true,
+      mdxCrossCompilerCache: true,
+      rspackBundler: true,
+      rspackPersistentCache: true, // Requires rspackBundler
+      ssgWorkerThreads: true, // Requires v4.removeLegacyPostBuildHeadAttribute
+      gitEagerVcs: true,
+    },
+  },
+};
+```
+
+Fix the problem before upgrading, or check that you can [still turn off this behavior](./site-config.mdx#future-flags) in Docusaurus v4.
+
+</details>
+
+## Update your content {/* #content */}
+
+The new syntax works in both Docusaurus v3.10 and v4. If you have a lot of content, start with the changes that you can't postpone.
+
+### Required changes {/* #content-required */}
+
+Docusaurus v4 has no option to restore the former behavior.
+
+Import your [images and files](./content.mdx#require-assets), instead of using `require().default`:
+
+```diff title="docs/my-doc.mdx"
++import imageUrl from './image.png';
+
+-<img src={require('./image.png').default} />
++<img src={imageUrl} />
+```
+
+Replace the [legacy author front matter](./content.mdx#less-common-changes) of your blog posts:
+
+```diff title="blog/my-post.mdx"
+ ---
+-author: Jane Doe
+-author_url: https://example.com
++authors:
++  - name: Jane Doe
++    url: https://example.com
+ ---
+```
+
+Declare the label and permalink of your [tags](./content.mdx#less-common-changes) in a `tags.yml` file:
+
+```diff title="docs/my-doc.mdx"
+ ---
+ tags:
+-  - label: 'Docusaurus'
+-    permalink: '/docusaurus'
++  - docusaurus
+ ---
+```
+
+```yml title="docs/tags.yml"
+docusaurus:
+  label: 'Docusaurus'
+  permalink: '/docusaurus'
+```
+
+### Changes you can postpone {/* #content-optional */}
+
+Docusaurus v4 has an option to keep the former syntax for now.
+
+Use the [strict MDX](./content.mdx#strict-mdx) syntax. To postpone, turn on the `markdown.mdx1Compat` options, which work in both versions:
+
+```diff
+-:::note Title
++:::note[Title]
+
+ Some content
+
+ :::
+
+-## Heading {#my-id}
++## Heading {/* #my-id */}
+
+-<!-- truncate -->
++{/* truncate */}
+```
+
+Replace the [removed admonition types](./content.mdx#admonition-types). To postpone, declare them as custom admonition types when you upgrade:
+
+```diff
+-:::caution
++:::warning
+
+ Some content
+
+ :::
+```
+
+## Update your site config {/* #site-config */}
+
+Adopt the new options and defaults of Docusaurus v4:
+
+```diff title="docusaurus.config.js"
+ export default {
+-  onBrokenMarkdownLinks: 'warn',
++  onBrokenAnchors: 'throw',
++  markdown: {
++    hooks: {
++      onBrokenMarkdownLinks: 'warn',
++    },
++  },
+   themeConfig: {
+     colorMode: {
++      respectPrefersColorScheme: true,
+     },
+   },
+ };
+```
+
+- [`onBrokenMarkdownLinks`](./site-config.mdx#on-broken-markdown-links): moves to `markdown.hooks`.
+- [`onBrokenAnchors`](./site-config.mdx#broken-anchors): the build now fails on broken anchors, so that you can fix them. You can also keep `'warn'`, in both versions.
+- [`respectPrefersColorScheme`](./site-config.mdx#color-mode): there is nothing to fix, but new visitors can now see your site in another color mode. Check that it looks right in both modes. If you prefer to keep the current behavior, use `false`, in both versions.
+
+## Update your CSS {/* #css */}
+
+Replace the [CSS class names](./styling.mdx#css-class-names) that are removed in v4. All their replacements already exist in Docusaurus v3.10:
+
+```diff title="src/css/custom.css"
+-.docs-wrapper .navbar {
++.plugin-docs .navbar {
+   box-shadow: none;
+ }
+```
+
+## Update your swizzled components {/* #swizzled-components */}
+
+Delete the swizzled components that you don't need anymore: you will have fewer of them to upgrade.
+
+In the others, replace the [APIs](./swizzling.mdx#theme-imports) that are removed in v4. For example, the docs hooks have a new import:
+
+```diff title="src/theme/DocCardList/index.js"
+-import {useCurrentSidebarCategory} from '@docusaurus/theme-common';
++import {useCurrentSidebarCategory} from '@docusaurus/plugin-content-docs/client';
+```
+
+And `useColorMode()` has a simpler API:
+
+```diff title="src/components/MyComponent.js"
+-const {isDarkTheme, setLightTheme} = useColorMode();
++const {colorMode, setColorMode} = useColorMode();
++const isDarkTheme = colorMode === 'dark';
+
+-setLightTheme();
++setColorMode('light');
+```
+
+## What must wait for v4 {/* #wait-for-v4 */}
+
+These changes depend on Docusaurus v4. Make them together with the upgrade:
+
+- [Removing the `future` flags](./site-config.mdx#future-flags) and `@docusaurus/faster`
+- [Algolia search](./search.mdx): the `indices` option and DocSearch v5
+- The new import of [`useSearchQueryString` and `useSearchLinkCreator`](./swizzling.mdx#theme-imports), in swizzled components
+- The [`@docusaurus/glob`](./plugins.mdx#plugin-utils) imports and the [asset rules](./plugins.mdx#asset-rules), for plugins
+
+## Next steps {/* #next-steps */}
+
+This page doesn't cover all the breaking changes. Once you are ready to upgrade, follow the [migration guide](./index.mdx): start with your [dependencies](./dependencies.mdx), then read the other pages that concern your site.
+
+<Feedback />
